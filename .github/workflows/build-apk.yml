@@ -18,6 +18,15 @@ jobs:
         with:
           channel: stable
       - run: flutter create --platforms=android .
+      - name: Add Android Internet permission
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "android.permission.INTERNET" "$MANIFEST"; then
+            sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <application|' "$MANIFEST"
+          fi
+          if ! grep -q "android:usesCleartextTraffic" "$MANIFEST"; then
+            sed -i 's|<application|<application android:usesCleartextTraffic="true"|' "$MANIFEST"
+          fi
       - run: |
           echo "android.builtInKotlin=false" >> android/gradle.properties
           echo "android.newDsl=false" >> android/gradle.properties
