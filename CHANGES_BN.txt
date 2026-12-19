@@ -1,0 +1,36 @@
+Income Tax Law Flutter App – সংশোধন
+
+১) HTML rendering বাদ দিয়ে section content SelectableText হিসেবে দেখানো হচ্ছে। Backend download API এখন content_html-কে plain text করে পাঠায়, ফলে SQLite-তে নতুন sync হওয়া content plain text থাকবে এবং বাংলা অক্ষর এক লাইনে ভেঙে যাবে না। মূল MySQL database-এর source HTML অপরিবর্তিত থাকবে।
+
+২) Sync শেষ হলে dataRevision notifier-এর মাধ্যমে Home/Library/TOC/খোলা Reader screen refresh হবে; নতুন তথ্য দেখতে অ্যাপ বন্ধ করে আবার চালু করতে হবে না।
+
+৩) প্রতিবার Sync-এ server থেকে পূর্ণ active publications তালিকা এবং পূর্ণ sections snapshot আনা হয়। এই authoritative তালিকায় নেই এমন local-only test/demo publication এবং তার section content local SQLite থেকে সরানো হয়। Server-এর কোনো publication বা server database থেকে কিছু delete করা হয় না। সংশ্লিষ্ট local section-এর bookmarks/notes-ও পরিষ্কার করা হয়।
+
+৪) Contact form এখন সরাসরি API feedback.php-তে POST করে। ইন্টারনেট/API না থাকলে local_feedback-এ queue করে রাখে এবং পরবর্তী সফল Sync-এ পাঠানোর চেষ্টা করে।
+
+৫) flutter_html dependency সরানো হয়েছে; এখন আর HTML widget ব্যবহার করা হয় না।
+
+Build:
+- Flutter SDK ইনস্টল থাকা কম্পিউটারে project folder খুলুন।
+- flutter pub get
+- flutter analyze
+- flutter run অথবা flutter build apk
+
+এই পরিবেশে Flutter/Dart SDK পাওয়া যায়নি, তাই Flutter analyze/build চালানো সম্ভব হয়নি।
+
+Build error fix (19 Dec 2026)
+- Fixed undefined `placeholders` variable in publication snapshot reconciliation.
+- Reconciliation now builds SQL placeholders from the actual server publication IDs.
+- Empty publication responses no longer delete all local publications.
+- Stale local publications and their related sections/bookmarks/notes are removed only when a non-empty server publication snapshot is received.
+
+UI REDESIGN (19 Dec 2026)
+- Modern Material 3 visual theme with navy/teal palette, rounded cards and cleaner controls.
+- Replaced the old home hero banner with a latest-update card containing the Sync action.
+- Added six quick-access tiles: Law/Circular/Guideline, Calculator, Tax Rate, Surcharge, GP Rate and Audit List.
+- Added year-based reference screens backed by active calculator_rules records.
+- Added data refresh listeners for home, library and calculator pages.
+- Quick reference rule_key prefixes currently expected:
+  tax_rate* / taxrate* / করহার* ; surcharge* / সারচার্জ* ; gp_rate* / gprate* ; audit* / অডিট*.
+- Year can be supplied in payload_json using year_label, tax_year, assessment_year, year or করবর্ষ; otherwise the screen attempts to detect a year in the rule title.
+- The Flutter package currently shows the six quick-access items as built-in entries. Admin-managed add/edit/remove quick-access configuration needs the matching cPanel API and admin source to be updated as well; those backend files were not included in this Flutter ZIP.
