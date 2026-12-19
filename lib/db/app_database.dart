@@ -155,6 +155,38 @@ class AppDatabase {
     });
   }
 
+
+  Future<List<Map<String, dynamic>>> searchAll(String query) async {
+    final db = await database;
+    final q = query.trim();
+    if (q.isEmpty) return [];
+    final like = '%$q%';
+    final sections = await db.rawQuery('''
+      SELECT s.*, p.title AS publication_title, p.type AS publication_type,
+             p.year_label AS publication_year, 'section' AS result_type
+      FROM sections s
+      INNER JOIN publications p ON p.id = s.publication_id
+      WHERE p.is_active = 1 AND (
+        s.section_no LIKE ? OR s.title LIKE ? OR s.content_html LIKE ?
+        OR COALESCE(s.tags, '') LIKE ? OR p.title LIKE ?
+        OR p.type LIKE ? OR p.year_label LIKE ?
+      )
+      ORDER BY p.year_label DESC, s.sort_order, s.id
+      LIMIT 150
+    ''', [like, like, like, like, like, like, like]);
+    final rules = await db.rawQuery('''
+      SELECT id, rule_key, title, payload_json, version,
+             'rule' AS result_type
+      FROM calculator_rules
+      WHERE is_active = 1 AND (
+        title LIKE ? OR rule_key LIKE ? OR payload_json LIKE ?
+      )
+      ORDER BY title
+      LIMIT 50
+    ''', [like, like, like]);
+    return [...sections, ...rules];
+  }
+
   Future<int> moduleVersion(String module) async {
     final db = await database;
     final rows = await db.query('sync_state', where: 'module_name=?', whereArgs: [module]);
