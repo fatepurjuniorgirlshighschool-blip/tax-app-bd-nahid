@@ -15,10 +15,10 @@ jobs:
 
       - name: Extract zip and commit files
         run: |
-          unzip -o project.zip -d .
-          rm project.zip
+          unzip -o Income_Tax_Law_Flutter_Redesign.zip -d .
+          rm Income_Tax_Law_Flutter_Redesign.zip
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
           git add -A
-          git commit -m "Extract project.zip"
+          git commit -m "Extract Income_Tax_Law_Flutter_Redesign.zip"
           git push
