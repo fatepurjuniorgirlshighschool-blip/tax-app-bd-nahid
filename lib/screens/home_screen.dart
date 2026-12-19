@@ -6,6 +6,7 @@ import '../services/formatters.dart';
 import 'library_screen.dart';
 import 'calculators_screen.dart';
 import 'reference_screen.dart';
+import 'global_search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -93,6 +94,25 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 10),
             Expanded(child: _StatCard(label: 'ধারা / বিষয়', value: '$sectionCount', icon: Icons.article_rounded, color: const Color(0xFF13866B))),
           ]),
+          const SizedBox(height: 18),
+          Material(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => open(const GlobalSearchScreen()),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+                decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE3EAF3)), borderRadius: BorderRadius.circular(16)),
+                child: Row(children: [
+                  const Icon(Icons.search_rounded, color: Color(0xFF2864C5)),
+                  const SizedBox(width: 11),
+                  Expanded(child: Text('আইন, ধারা, রেট বা যেকোনো বিষয় খুঁজুন', style: TextStyle(color: Colors.blueGrey.shade500, fontSize: 13))),
+                  const Icon(Icons.arrow_forward_ios_rounded, size: 15, color: Color(0xFF8292A8)),
+                ]),
+              ),
+            ),
+          ),
           const SizedBox(height: 22),
           Row(children: [
             const Expanded(child: Text('কুইক এক্সেস', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: Color(0xFF172554)))),
