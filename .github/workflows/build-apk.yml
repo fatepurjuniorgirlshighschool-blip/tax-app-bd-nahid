@@ -25,6 +25,16 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
       - name: Install packages
         run: flutter pub get
 
@@ -33,6 +43,21 @@ jobs:
           if [ ! -f android/app/build.gradle ] && [ ! -f android/app/build.gradle.kts ]; then
             flutter create . --platforms=android
           fi
+
+      - name: Add Maven Central mirror for Gradle
+        run: |
+          python3 -c '
+          import os
+          mirror = "        maven { url = uri(\"https://googleapis.com\") }\n"
+          for path in ["android/settings.gradle.kts", "android/build.gradle.kts"]:
+              if os.path.exists(path):
+                  with open(path, "r", encoding="utf-8") as f:
+                      text = f.read()
+                  if "https://googleapis.com" not in text:
+                      text = text.replace("mavenCentral()", mirror + "        mavenCentral()")
+                      with open(path, "w", encoding="utf-8") as f:
+                          f.write(text)
+          '
 
       - name: Ensure Android INTERNET permission
         run: |
@@ -53,7 +78,15 @@ jobs:
           grep -n 'INTERNET' "$MANIFEST"
 
       - name: Build release APK
-        run: flutter build apk --release
+        run: |
+          for i in 1 2 3; do
+            flutter build apk --release && break
+            if [ "$i" -eq 3 ]; then
+              exit 1
+            fi
+            echo "Build failed (attempt $i), waiting 30s before retry..."
+            sleep 30
+          done
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
