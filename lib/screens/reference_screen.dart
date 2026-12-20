@@ -6,130 +6,77 @@ import '../services/sync_service.dart';
 enum ReferenceKind { taxRate, surcharge, gpRate, audit }
 
 class ReferenceScreen extends StatefulWidget {
-  final ReferenceKind kind;
-  const ReferenceScreen({super.key, required this.kind});
-  @override
-  State<ReferenceScreen> createState() => _ReferenceScreenState();
+ final ReferenceKind kind;
+ const ReferenceScreen({super.key,required this.kind});
+ @override State<ReferenceScreen> createState()=>_ReferenceScreenState();
 }
-
-class _ReferenceScreenState extends State<ReferenceScreen> {
-  List<Map<String, Object?>> records = [];
-  bool loading = true;
-  String get heading => switch (widget.kind) {
-    ReferenceKind.taxRate => 'কর হার',
-    ReferenceKind.surcharge => 'সারচার্জ',
-    ReferenceKind.gpRate => 'জিপি রেট',
-    ReferenceKind.audit => 'অডিট তালিকা',
-  };
-  List<String> get prefixes => switch (widget.kind) {
-    ReferenceKind.taxRate => ['tax_rate', 'taxrate', 'করহার'],
-    ReferenceKind.surcharge => ['surcharge', 'সারচার্জ'],
-    ReferenceKind.gpRate => ['gp_rate', 'gprate', 'gp-rate'],
-    ReferenceKind.audit => ['audit', 'অডিট'],
-  };
-  @override
-  void initState() { super.initState(); SyncService.instance.dataRevision.addListener(load); load(); }
-  @override
-  void dispose() { SyncService.instance.dataRevision.removeListener(load); super.dispose(); }
-  Future<void> load() async {
-    final db = await AppDatabase.instance.database;
-    final clauses = prefixes.map((_) => 'LOWER(rule_key) LIKE ?').join(' OR ');
-    final args = prefixes.map((p) => '${p.toLowerCase()}%').toList();
-    final rows = await db.query('calculator_rules', where: 'is_active=1 AND ($clauses)', whereArgs: args, orderBy: 'title COLLATE NOCASE');
-    if (mounted) setState(() { records = rows; loading = false; });
-  }
-  String yearOf(Map<String, Object?> row) {
-    try {
-      final p = jsonDecode('${row['payload_json'] ?? '{}'}');
-      if (p is Map) {
-        for (final key in ['year_label', 'tax_year', 'assessment_year', 'year', 'করবর্ষ']) {
-          final v = p[key]; if (v != null && '$v'.trim().isNotEmpty) return '$v';
-        }
-      }
-    } catch (_) {}
-    final title = '${row['title'] ?? ''}';
-    final match = RegExp(r'(20\d{2}\s*[-–/]\s*\d{2,4}|20\d{2})').firstMatch(title);
-    return match?.group(0) ?? title;
-  }
-  @override
-  Widget build(BuildContext context) {
-    final grouped = <String, List<Map<String, Object?>>>{};
-    for (final row in records) { grouped.putIfAbsent(yearOf(row), () => []).add(row); }
-    final years = grouped.keys.toList()..sort((a,b) => b.compareTo(a));
-    return Scaffold(
-      appBar: AppBar(title: Text(heading), actions: [IconButton(onPressed: load, tooltip: 'রিফ্রেশ', icon: const Icon(Icons.refresh_rounded))]),
-      body: loading ? const Center(child: CircularProgressIndicator()) : records.isEmpty
-        ? _EmptyReference(title: heading)
-        : ListView(padding: const EdgeInsets.all(16), children: [
-            Text('করবর্ষ নির্বাচন করুন', style: TextStyle(color: Colors.blueGrey.shade600, fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 10),
-            ...years.map((year) => Padding(padding: const EdgeInsets.only(bottom: 10), child: Card(child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-              leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFE8F1FF), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.calendar_month_rounded, color: Color(0xFF2864C5))),
-              title: Text(year.isEmpty ? 'অন্যান্য রেফারেন্স' : year, style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${grouped[year]!.length}টি তথ্য'), trailing: const Icon(Icons.arrow_forward_ios_rounded, size: 16),
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReferenceDetailScreen(title: heading, rows: grouped[year]!))),
-            )))),
-          ]),
-    );
-  }
+class _ReferenceScreenState extends State<ReferenceScreen>{
+ List<Map<String,Object?>> records=[]; bool loading=true;
+ String get heading=>switch(widget.kind){ReferenceKind.taxRate=>'কর হার',ReferenceKind.surcharge=>'সারচার্জ',ReferenceKind.gpRate=>'জিপি রেট',ReferenceKind.audit=>'অডিট তালিকা'};
+ String get module=>switch(widget.kind){ReferenceKind.taxRate=>'tax_rates',ReferenceKind.surcharge=>'surcharges',ReferenceKind.gpRate=>'gp_rates',ReferenceKind.audit=>'audit'};
+ @override void initState(){super.initState();SyncService.instance.dataRevision.addListener(load);load();}
+ @override void dispose(){SyncService.instance.dataRevision.removeListener(load);super.dispose();}
+ Future<void> load()async{
+  final db=await AppDatabase.instance.database; List<Map<String,Object?>> rows;
+  if(widget.kind==ReferenceKind.gpRate){rows=await db.query('gp_rates',orderBy:'sort_order,business_type COLLATE NOCASE');}
+  else if(widget.kind==ReferenceKind.audit){rows=[];}
+  else{rows=await db.query('reference_records',where:'module_name=?',whereArgs:[module],orderBy:'year_label DESC,sort_order,record_id');}
+  if(mounted)setState((){records=rows;loading=false;});
+ }
+ @override Widget build(BuildContext context)=>Scaffold(
+  appBar:AppBar(title:Text(heading),actions:[IconButton(onPressed:load,tooltip:'রিফ্রেশ',icon:const Icon(Icons.refresh_rounded))]),
+  body:loading?const Center(child:CircularProgressIndicator()):records.isEmpty?_EmptyReference(title:heading):
+  widget.kind==ReferenceKind.gpRate?_GpRateList(records:records):
+  ListView(padding:const EdgeInsets.all(16),children:[
+   Text('করবর্ষ অনুযায়ী তথ্য',style:TextStyle(color:Colors.blueGrey.shade600,fontWeight:FontWeight.w600)),
+   const SizedBox(height:10),...records.map((r)=>_ReferenceCard(record:r,title:heading)),
+   const Padding(padding:EdgeInsets.only(top:8),child:Text('প্রয়োগের আগে সংশ্লিষ্ট করবর্ষের মূল আইন ও প্রজ্ঞাপন যাচাই করুন।',style:TextStyle(fontSize:12,color:Colors.blueGrey))),
+  ]));
 }
-
-class ReferenceDetailScreen extends StatelessWidget {
-  final String title;
-  final List<Map<String, Object?>> rows;
-  const ReferenceDetailScreen({super.key, required this.title, required this.rows});
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: ListView(padding: const EdgeInsets.all(16), children: [
-      ...rows.map((row) {
-        dynamic payload;
-        try { payload = jsonDecode('${row['payload_json'] ?? '{}'}'); } catch (_) { payload = '${row['payload_json'] ?? ''}'; }
-        return Padding(padding: const EdgeInsets.only(bottom: 12), child: Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('${row['title'] ?? title}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Color(0xFF172554))),
-          const SizedBox(height: 12),
-          _PayloadView(value: payload),
-        ]))));
-      }),
-      const Padding(padding: EdgeInsets.only(top: 8), child: Text('তথ্যটি সংশ্লিষ্ট করবর্ষের প্রকাশিত ডেটাবেজ থেকে দেখানো হচ্ছে। প্রয়োগের আগে মূল আইন ও প্রজ্ঞাপন যাচাই করুন।', style: TextStyle(fontSize: 12, color: Colors.blueGrey))),
-    ]),
-  );
-}
-
-class _PayloadView extends StatelessWidget {
-  final dynamic value;
-  const _PayloadView({required this.value});
-  @override
-  Widget build(BuildContext context) {
-    if (value is Map) {
-      final entries = (value as Map).entries.where((e) => !['year_label','tax_year','assessment_year','year'].contains('${e.key}')).toList();
-      return Column(children: entries.map((e) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(flex: 4, child: Text(_label('${e.key}'), style: TextStyle(fontSize: 13, color: Colors.blueGrey.shade600, fontWeight: FontWeight.w600))),
-        const SizedBox(width: 8), Expanded(flex: 6, child: _ValueText(value: e.value)),
-      ]))).toList());
-    }
-    if (value is List) return Column(crossAxisAlignment: CrossAxisAlignment.start, children: (value as List).map((v) => Padding(padding: const EdgeInsets.only(bottom: 7), child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [const Text('•  '), Expanded(child: _PayloadView(value: v))]))).toList());
-    return _ValueText(value: value);
-  }
-  String _label(String s) => s.replaceAll('_', ' ').replaceAll('-', ' ').trim();
-}
-class _ValueText extends StatelessWidget {
-  final dynamic value;
-  const _ValueText({required this.value});
-  @override
-  Widget build(BuildContext context) {
-    final text = value is Map || value is List ? const JsonEncoder.withIndent('  ').convert(value) : '$value';
-    return SelectableText(text, style: const TextStyle(fontSize: 13, height: 1.45, color: Color(0xFF25344D)));
-  }
-}
-class _EmptyReference extends StatelessWidget {
-  final String title;
-  const _EmptyReference({required this.title});
-  @override
-  Widget build(BuildContext context) => Center(child: Padding(padding: const EdgeInsets.all(28), child: Column(mainAxisSize: MainAxisSize.min, children: [
-    Container(width: 64, height: 64, decoration: BoxDecoration(color: const Color(0xFFEAF0F8), borderRadius: BorderRadius.circular(20)), child: const Icon(Icons.inbox_outlined, size: 30, color: Color(0xFF60758F))),
-    const SizedBox(height: 14), Text('$title-এর তথ্য পাওয়া যায়নি', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-    const SizedBox(height: 7), const Text('এই বিভাগের তথ্য সার্ভারের ডেটাবেজে যোগ ও Sync হলে এখানে করবর্ষ অনুযায়ী দেখা যাবে।', textAlign: TextAlign.center, style: TextStyle(color: Colors.blueGrey, height: 1.4)),
+class _ReferenceCard extends StatelessWidget{
+ final Map<String,Object?> record;final String title;
+ const _ReferenceCard({required this.record,required this.title});
+ @override Widget build(BuildContext context){
+  List<dynamic> tables=[];try{tables=jsonDecode('${record['tables_json']??'[]'}') as List<dynamic>;}catch(_){}
+  return Card(margin:const EdgeInsets.only(bottom:12),child:Padding(padding:const EdgeInsets.all(15),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   Text('${record['title']??title}',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:Color(0xFF172554))),
+   if('${record['year_label']??''}'.isNotEmpty)Padding(padding:const EdgeInsets.only(top:4),child:Text('করবর্ষ: ${record['year_label']}',style:TextStyle(color:Colors.blueGrey.shade600,fontSize:12))),
+   if('${record['description']??''}'.trim().isNotEmpty)Padding(padding:const EdgeInsets.only(top:8),child:Text('${record['description']}',style:const TextStyle(height:1.4))),
+   const SizedBox(height:10),...tables.map((t)=>_DataTableView(table:Map<String,dynamic>.from(t as Map))),
   ])));
+ }
+}
+class _DataTableView extends StatelessWidget{
+ final Map<String,dynamic> table;const _DataTableView({required this.table});
+ @override Widget build(BuildContext context){
+  final cols=(table['columns'] as List? ?? []).map((e)=>'$e').toList();final rows=table['rows'] as List? ?? [];
+  if(cols.isEmpty)return const SizedBox.shrink();
+  return Padding(padding:const EdgeInsets.only(bottom:12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+   if('${table['title']??''}'.isNotEmpty)Padding(padding:const EdgeInsets.only(bottom:7),child:Text('${table['title']}',style:const TextStyle(fontWeight:FontWeight.w700))),
+   SingleChildScrollView(scrollDirection:Axis.horizontal,child:DataTable(columnSpacing:18,horizontalMargin:10,headingRowHeight:42,dataRowMinHeight:40,dataRowMaxHeight:64,
+    columns:cols.map((c)=>DataColumn(label:Text(c,style:const TextStyle(fontWeight:FontWeight.w700,fontSize:12)))).toList(),
+    rows:rows.map((raw){final row=raw as List;return DataRow(cells:List.generate(cols.length,(i)=>DataCell(ConstrainedBox(constraints:const BoxConstraints(maxWidth:180),child:Text(i<row.length?'${row[i]}':'',style:const TextStyle(fontSize:12))))));}).toList())),
+  ]));
+ }
+}
+class _GpRateList extends StatelessWidget{
+ final List<Map<String,Object?>> records;const _GpRateList({required this.records});
+ @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(16),children:[
+  const Text('ব্যবসা বা পণ্যের ধরন অনুযায়ী Standard Gross Profit Rate',style:TextStyle(color:Colors.blueGrey,fontSize:13)),
+  const SizedBox(height:12),Card(child:Column(children:[
+   const Padding(padding:EdgeInsets.symmetric(horizontal:16,vertical:12),child:Row(children:[Expanded(child:Text('ব্যবসা/পণ্যের ধরন',style:TextStyle(fontWeight:FontWeight.w800))),Text('GP Rate',style:TextStyle(fontWeight:FontWeight.w800))])),
+   const Divider(height:1),...records.map((r)=>Padding(padding:const EdgeInsets.symmetric(horizontal:16,vertical:13),child:Row(children:[
+    Expanded(child:Text('${r['business_type']??''}',style:const TextStyle(fontWeight:FontWeight.w600))),
+    Text('${(r['rate'] as num?)?.toStringAsFixed(2).replaceFirst(RegExp(r'\.00$'), '')??'0'}%',style:const TextStyle(fontWeight:FontWeight.w800,color:Color(0xFF0F766E),fontSize:15)),
+   ]))),
+  ])),const Padding(padding:EdgeInsets.only(top:12),child:Text('এটি একটি সাধারণ GP Rate রেফারেন্স। প্রয়োগের আগে প্রযোজ্য তথ্য ও প্রেক্ষাপট যাচাই করুন।',style:TextStyle(color:Colors.blueGrey,fontSize:12))),
+ ]);
+}
+class _EmptyReference extends StatelessWidget{
+ final String title;const _EmptyReference({required this.title});
+ @override Widget build(BuildContext context)=>Center(child:Padding(padding:const EdgeInsets.all(28),child:Column(mainAxisSize:MainAxisSize.min,children:[
+  Container(width:64,height:64,decoration:BoxDecoration(color:const Color(0xFFEAF0F8),borderRadius:BorderRadius.circular(20)),child:const Icon(Icons.inbox_outlined,size:30,color:Color(0xFF60758F))),
+  const SizedBox(height:14),Text('$title-এর তথ্য পাওয়া যায়নি',style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800)),
+  const SizedBox(height:7),const Text('সার্ভারে তথ্য Publish করে অ্যাপ Sync করলে এখানে দেখা যাবে।',textAlign:TextAlign.center,style:TextStyle(color:Colors.blueGrey,height:1.4)),
+ ])));
 }
