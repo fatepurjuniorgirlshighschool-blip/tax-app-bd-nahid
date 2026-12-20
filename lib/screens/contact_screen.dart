@@ -11,7 +11,25 @@ class _ContactScreenState extends State<ContactScreen> {
   final name = TextEditingController(), phone = TextEditingController(), email = TextEditingController(), message = TextEditingController();
   String type = 'contact';
   bool sending = false;
-  Future<void> launch(String value) async { final u = Uri.parse(value); if (await canLaunchUrl(u)) await launchUrl(u, mode: LaunchMode.externalApplication); }
+  Future<void> launch(String value) async {
+    final uri = Uri.parse(value);
+    try {
+      // Calling canLaunchUrl first can incorrectly return false on Android 11+
+      // when package-visibility queries are not declared in the manifest.
+      final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('লিংকটি খোলা যাচ্ছে না।')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('লিংকটি খোলার সময় সমস্যা হয়েছে।')),
+        );
+      }
+    }
+  }
   Future<void> submit() async {
     if (message.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('বিস্তারিত লিখুন।')));
