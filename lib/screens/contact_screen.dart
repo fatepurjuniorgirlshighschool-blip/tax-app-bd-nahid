@@ -86,6 +86,6 @@ class _ContactScreenState extends State<ContactScreen> {
         label: Text(sending ? 'পাঠানো হচ্ছে...' : 'মতামত পাঠান'))),
       const SizedBox(height: 10),
       const Text('ইন্টারনেট না থাকলে মতামত ফোনে জমা থাকবে এবং পরবর্তী Sync-এ পাঠানো হবে।', style: TextStyle(color: Colors.black54)),
-    ]))),
+    ])),
   );
 }
