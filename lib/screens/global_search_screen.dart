@@ -37,7 +37,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
       .replaceAll(RegExp(r'<[^>]*>'), ' ')
       .replaceAll(RegExp(r'&nbsp;|&#160;'), ' ')
       .replaceAll(RegExp(r'&amp;'), '&')
-      .replaceAll(RegExp(r'\\s+'), ' ')
+      .replaceAll(RegExp(r'\s+'), ' ')
       .trim();
 
   void openResult(Map<String, dynamic> item) {
