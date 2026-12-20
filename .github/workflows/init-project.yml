@@ -1,0 +1,52 @@
+name: Initialize Missing Flutter Files
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  init:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Create Android and project metadata files
+        run: flutter create . --platforms=android --org com.bdincometax --project-name tax_app_bd
+
+      - name: Generate pubspec.lock
+        run: flutter pub get
+
+      - name: Add INTERNET permission to AndroidManifest.xml
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q 'android.permission.INTERNET' "$MANIFEST"; then
+            python3 -c '
+          path = "android/app/src/main/AndroidManifest.xml"
+          perm = "    <uses-permission android:name=\"android.permission.INTERNET\" />\n\n"
+          with open(path, "r", encoding="utf-8") as f:
+              text = f.read()
+          text = text.replace("<application", perm + "    <application", 1)
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(text)
+          '
+          fi
+
+      - name: Commit generated files to repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add android .gitignore .metadata pubspec.lock test
+          if git diff --cached --quiet; then
+            echo "Nothing new to commit."
+          else
+            git commit -m "Add missing Flutter Android and project files"
+            git push
+          fi
