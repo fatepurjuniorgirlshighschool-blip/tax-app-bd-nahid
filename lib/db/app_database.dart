@@ -221,22 +221,7 @@ class AppDatabase {
       ORDER BY title
       LIMIT 50
     ''', [like, like, like]);
-    final references = await db.rawQuery('''
-      SELECT record_id AS id, module_name, title, year_label, description,
-             tables_json, 'reference' AS result_type
-      FROM reference_records
-      WHERE title LIKE ? OR year_label LIKE ? OR description LIKE ? OR tables_json LIKE ?
-      ORDER BY year_label DESC, sort_order, record_id
-      LIMIT 80
-    ''', [like, like, like, like]);
-    final gpRates = await db.rawQuery('''
-      SELECT id, business_type AS title, rate, 'gp_rate' AS result_type
-      FROM gp_rates
-      WHERE business_type LIKE ?
-      ORDER BY sort_order, business_type COLLATE NOCASE
-      LIMIT 50
-    ''', [like]);
-    return [...sections, ...rules, ...references, ...gpRates];
+    return [...sections, ...rules];
   }
 
   Future<int> moduleVersion(String module) async {
