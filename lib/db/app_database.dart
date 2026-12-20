@@ -10,7 +10,7 @@ class AppDatabase {
   Future<Database> get database async {
     if (_db != null) return _db!;
     final path = p.join(await getDatabasesPath(), 'income_tax_law.db');
-    _db = await openDatabase(path, version: 1, onCreate: (db, version) async {
+    _db = await openDatabase(path, version: 2, onCreate: (db, version) async {
       await db.execute('''
         CREATE TABLE publications(
           id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL,
@@ -49,13 +49,50 @@ class AppDatabase {
           type TEXT, section_ref TEXT, message TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP,
           synced INTEGER DEFAULT 0
         )''');
-      await db.execute('''
-        CREATE TABLE sync_state(
-          module_name TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0,
-          updated_at TEXT
-        )''');
+      await db.execute('''CREATE TABLE sync_state(module_name TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0, updated_at TEXT)''');
+      await _createReferenceTables(db);
+    }, onUpgrade: (db, oldVersion, newVersion) async {
+      if (oldVersion < 2) await _createReferenceTables(db);
     });
     return _db!;
+  }
+
+  Future<void> _createReferenceTables(DatabaseExecutor db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS reference_records(
+      module_name TEXT NOT NULL, record_id INTEGER NOT NULL, title TEXT NOT NULL,
+      year_label TEXT, description TEXT, sort_order INTEGER DEFAULT 0,
+      version INTEGER DEFAULT 1, tables_json TEXT NOT NULL DEFAULT '[]', updated_at TEXT,
+      PRIMARY KEY(module_name, record_id))''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS gp_rates(
+      id INTEGER PRIMARY KEY, business_type TEXT NOT NULL, rate REAL NOT NULL,
+      sort_order INTEGER DEFAULT 0, version INTEGER DEFAULT 1, updated_at TEXT)''');
+  }
+
+  Future<void> replaceReferenceSnapshot(String module, List<dynamic> records, int version) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      if (module == 'gp_rates') {
+        await txn.delete('gp_rates');
+        for (final raw in records) {
+          final m = Map<String, dynamic>.from(raw as Map);
+          await txn.insert('gp_rates', {'id': m['id'], 'business_type': m['business_type'] ?? '',
+            'rate': (m['rate'] as num?)?.toDouble() ?? 0, 'sort_order': m['sort_order'] ?? 0,
+            'version': m['version'] ?? 1, 'updated_at': m['updated_at']});
+        }
+      } else {
+        await txn.delete('reference_records', where: 'module_name=?', whereArgs: [module]);
+        for (final raw in records) {
+          final m = Map<String, dynamic>.from(raw as Map);
+          await txn.insert('reference_records', {'module_name': module, 'record_id': m['id'],
+            'title': m['title'] ?? '', 'year_label': m['tax_year'] ?? '',
+            'description': m['description'] ?? '', 'sort_order': m['sort_order'] ?? 0,
+            'version': m['version'] ?? 1, 'tables_json': jsonEncode(m['tables'] ?? []),
+            'updated_at': m['updated_at']});
+        }
+      }
+      await txn.insert('sync_state', {'module_name': module, 'version': version,
+        'updated_at': DateTime.now().toIso8601String()}, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
   }
 
   Future<void> upsertModule(String module, List<dynamic> records, int version) async {
