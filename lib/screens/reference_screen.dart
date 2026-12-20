@@ -30,7 +30,7 @@ class _ReferenceScreenState extends State<ReferenceScreen>{
   ListView(padding:const EdgeInsets.all(16),children:[
    Text('করবর্ষ অনুযায়ী তথ্য',style:TextStyle(color:Colors.blueGrey.shade600,fontWeight:FontWeight.w600)),
    const SizedBox(height:10),...records.map((r)=>_ReferenceCard(record:r,title:heading)),
-   const Padding(padding:EdgeInsets.only(top:8),child:Text('প্রয়োগের আগে সংশ্লিষ্ট করবর্ষের মূল আইন ও প্রজ্ঞাপন যাচাই করুন।',style:TextStyle(fontSize:12,color:Colors.blueGrey))),
+   const Padding(padding:EdgeInsets.only(top:8),child:Text('bdincometax.com' ,style:TextStyle(fontSize:12,color:Colors.blueGrey))),
   ]));
 }
 class _ReferenceCard extends StatelessWidget{
