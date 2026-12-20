@@ -68,6 +68,25 @@ class SyncService {
         changed = true;
       }
 
+      for (final module in ['tax_rates', 'surcharges', 'gp_rates']) {
+        final info = modules[module];
+        if (info == null) continue;
+        final serverVersion = (info['version'] as num?)?.toInt() ?? 0;
+        final localVersion = await AppDatabase.instance.moduleVersion(module);
+        if (serverVersion <= localVersion) continue;
+        final uri = Uri.parse('${baseUrl}download.php').replace(queryParameters: {
+          'module': module, 'since_version': '$localVersion',
+        });
+        final r = await http.get(uri).timeout(const Duration(seconds: 45));
+        if (r.statusCode != 200) throw Exception('$module download HTTP ${r.statusCode}');
+        final data = jsonDecode(r.body) as Map<String, dynamic>;
+        if (data['success'] != true) throw Exception(data['message'] ?? '$module download failed');
+        final records = data['records'] as List<dynamic>? ?? [];
+        final version = (data['version'] as num?)?.toInt() ?? serverVersion;
+        await AppDatabase.instance.replaceReferenceSnapshot(module, records, version);
+        changed = true;
+      }
+
       await _sendPendingFeedback();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('last_updated_at', DateTime.now().toIso8601String());

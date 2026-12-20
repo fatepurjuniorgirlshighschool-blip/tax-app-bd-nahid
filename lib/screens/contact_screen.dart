@@ -33,29 +33,41 @@ class _ContactScreenState extends State<ContactScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('যোগাযোগ ও মতামত')),
-    body: ListView(padding: const EdgeInsets.all(16), children: [
-      const Card(child: Padding(padding: EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text('মোঃ নাহিদুল ইসলাম', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        Text('আইটিপি (সদস্য, বাগেরহাট ট্যাক্সেস বার এসোসিয়েশন)'),
-        Text('চেম্বার: ফকিরহাট, বাগেরহাট'), Text('bdincometax.com'),
-      ]))),
-      ListTile(leading: const Icon(Icons.phone), title: const Text('01837959677'), onTap: () => launch('tel:01837959677')),
+    body: SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 28), children: [
+      Container(padding: const EdgeInsets.all(18), decoration: BoxDecoration(gradient: const LinearGradient(colors: [Color(0xFF153B65), Color(0xFF117C78)]), borderRadius: BorderRadius.circular(22)), child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('মোঃ নাহিদুল ইসলাম', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 18)),
+        Text('আইটিপি (সদস্য, বাগেরহাট ট্যাক্সেস বার এসোসিয়েশন)', style: TextStyle(color: Colors.white70)),
+        Text('চেম্বার: ফকিরহাট, বাগেরহাট', style: TextStyle(color: Colors.white70)), Text('bdincometax.com', style: TextStyle(color: Colors.white70)),
+      ])),
+      const SizedBox(height: 14),
+      Card(child: Column(children: [
+      ListTile(leading: const Icon(Icons.phone_rounded), title: const Text('01837959677'), subtitle: const Text('ফোনে যোগাযোগ'), onTap: () => launch('tel:01837959677')),
+      const Divider(height: 1, indent: 58),
       ListTile(leading: const Icon(Icons.chat), title: const Text('WhatsApp'), onTap: () => launch('https://wa.me/8801837959677')),
+      const Divider(height: 1, indent: 58),
       ListTile(leading: const Icon(Icons.email), title: const Text('nahidul78@gmail.com'), onTap: () => launch('mailto:nahidul78@gmail.com')),
-      const Divider(), const Text('মতামত / ভুল রিপোর্ট', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+      const Divider(height: 1, indent: 58),
+      ListTile(leading: const Icon(Icons.language), title: const Text('bdincometax.com'), onTap: () => launch('https://bdincometax.com')),
+      ])),
+      const SizedBox(height: 22), const Text('মতামত / ভুল রিপোর্ট', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+      Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(children: [
       TextField(controller: name, decoration: const InputDecoration(labelText: 'নাম')),
+      const SizedBox(height: 11),
       TextField(controller: phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'মোবাইল')),
+      const SizedBox(height: 11),
       TextField(controller: email, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'ইমেইল')),
+      const SizedBox(height: 11),
       DropdownButtonFormField<String>(value: type, decoration: const InputDecoration(labelText: 'ধরন'),
         items: const [DropdownMenuItem(value: 'contact', child: Text('যোগাযোগ')), DropdownMenuItem(value: 'error_report', child: Text('ভুল রিপোর্ট')), DropdownMenuItem(value: 'feature_request', child: Text('নতুন ফিচার'))],
         onChanged: (v) => setState(() => type = v ?? 'contact')),
+      const SizedBox(height: 11),
       TextField(controller: message, minLines: 3, maxLines: 5, decoration: const InputDecoration(labelText: 'বিস্তারিত লিখুন')),
-      const SizedBox(height: 12),
-      FilledButton.icon(onPressed: sending ? null : submit,
+      const SizedBox(height: 15),
+      SizedBox(width: double.infinity, child: FilledButton.icon(onPressed: sending ? null : submit,
         icon: sending ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.send),
-        label: Text(sending ? 'পাঠানো হচ্ছে...' : 'মতামত পাঠান')),
+        label: Text(sending ? 'পাঠানো হচ্ছে...' : 'মতামত পাঠান'))),
       const SizedBox(height: 10),
       const Text('ইন্টারনেট না থাকলে মতামত ফোনে জমা থাকবে এবং পরবর্তী Sync-এ পাঠানো হবে।', style: TextStyle(color: Colors.black54)),
-    ]),
+    ]))),
   );
 }
