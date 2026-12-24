@@ -125,7 +125,11 @@ class AppDatabase {
         final m = Map<String, dynamic>.from(raw as Map);
         if (module == 'publications') {
           await txn.insert('publications', {
-            ...m, 'content_mode': m['content_mode'] ?? 'text',\n            'pdf_available': (m['pdf_available'] == true || m['pdf_available'] == 1) ? 1 : 0,\n            'pdf_version': m['pdf_version'] ?? 0, 'pdf_size': m['pdf_size'] ?? 0,\n            'pdf_sha256': m['pdf_sha256'], 'pdf_original_name': m['pdf_original_name'],\n            'is_active': (m['is_active'] == true || m['is_active'] == 1) ? 1 : 0
+            ...m, 'content_mode': m['content_mode'] ?? 'text',
+            'pdf_available': (m['pdf_available'] == true || m['pdf_available'] == 1) ? 1 : 0,
+            'pdf_version': m['pdf_version'] ?? 0, 'pdf_size': m['pdf_size'] ?? 0,
+            'pdf_sha256': m['pdf_sha256'], 'pdf_original_name': m['pdf_original_name'],
+            'is_active': (m['is_active'] == true || m['is_active'] == 1) ? 1 : 0
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         } else if (module == 'sections') {
           await txn.insert('sections', m, conflictAlgorithm: ConflictAlgorithm.replace);
@@ -162,6 +166,12 @@ class AppDatabase {
         await txn.insert('publications', {
           ...m,
           'id': id,
+          'content_mode': m['content_mode'] ?? 'text',
+          'pdf_available': (m['pdf_available'] == true || m['pdf_available'] == 1) ? 1 : 0,
+          'pdf_version': m['pdf_version'] ?? 0,
+          'pdf_size': m['pdf_size'] ?? 0,
+          'pdf_sha256': m['pdf_sha256'],
+          'pdf_original_name': m['pdf_original_name'],
           'is_active': (m['is_active'] == true || m['is_active'] == 1) ? 1 : 0,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
