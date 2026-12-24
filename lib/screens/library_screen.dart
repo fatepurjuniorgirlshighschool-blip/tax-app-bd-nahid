@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../db/app_database.dart';
 import '../models/app_models.dart';
 import 'reader_screen.dart';
+import 'pdf_reader_screen.dart';
 import '../services/sync_service.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -24,6 +25,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
     setState(() { items = rows.map(Publication.fromMap).toList(); loading = false; });
   }
   Future<void> open(Publication p) async {
+    if (!p.hasText && p.hasPdf) {
+      Navigator.push(context, MaterialPageRoute(
+        builder: (_) => PdfReaderScreen(publication: p),
+      ));
+      return;
+    }
     final db = await AppDatabase.instance.database;
     final rows = await db.query('sections', where: 'publication_id=? AND parent_id IS NULL',
       whereArgs: [p.id], orderBy: 'sort_order,id');
@@ -49,7 +56,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
               return Card(child: ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
                 leading: Container(width: 42, height: 42, decoration: BoxDecoration(color: const Color(0xFFE8F1FF), borderRadius: BorderRadius.circular(13)), child: const Icon(Icons.menu_book_rounded, color: Color(0xFF2864C5))),
                 title: Text(p.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p.type.toUpperCase()} • ${p.yearLabel}')),
+                subtitle: Padding(padding: const EdgeInsets.only(top: 4), child: Text('${p.type.toUpperCase()} • ${p.yearLabel} • ${p.contentMode == 'both' ? 'Text + PDF' : p.contentMode == 'pdf' ? 'PDF' : 'Text'}')),
                 trailing: const Icon(Icons.chevron_right_rounded), onTap: () => open(p)));
             });
         }))
@@ -78,7 +85,19 @@ class _TocScreenState extends State<TocScreen> {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(widget.publication.title)),
+    appBar: AppBar(
+      title: Text(widget.publication.title),
+      actions: [
+        if (widget.publication.hasPdf)
+          IconButton(
+            tooltip: 'সম্পূর্ণ PDF',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(
+              builder: (_) => PdfReaderScreen(publication: widget.publication),
+            )),
+            icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.red),
+          ),
+      ],
+    ),
     body: sections.isEmpty ? const Center(child: Text('এই প্রকাশনায় কোনো অধ্যায় পাওয়া যায়নি')) :
       ListView(children: sections.map((s) => ExpansionTile(
         key: ValueKey('toc-${s.id}-${s.title}'),
