@@ -333,7 +333,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   Widget _downloadPanel() {
-    final progress = _total > 0 ? (_received / _total).clamp(0.0, 1.0) : null;
+    final progress = _total > 0 ? (_received / _total).clamp(0.0, 1.0).toDouble() : null;
     return Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 360),
