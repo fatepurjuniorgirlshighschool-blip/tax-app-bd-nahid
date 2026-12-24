@@ -71,6 +71,30 @@ class PdfService {
       existing = 0;
     }
 
+    if (publication.pdfSize > 0 && existing == publication.pdfSize) {
+      if (publication.pdfSha256.isNotEmpty) {
+        final digest = await sha256.bind(partial.openRead()).first;
+        if (digest.toString().toLowerCase() != publication.pdfSha256.toLowerCase()) {
+          await partial.delete();
+          existing = 0;
+        }
+      }
+      if (existing == publication.pdfSize) {
+        if (await finalFile.exists()) await finalFile.delete();
+        final completed = await partial.rename(finalFile.path);
+        final db = await AppDatabase.instance.database;
+        await db.insert('pdf_downloads', {
+          'publication_id': publication.id,
+          'pdf_version': publication.pdfVersion,
+          'local_path': completed.path,
+          'file_size': publication.pdfSize,
+          'sha256': publication.pdfSha256,
+          'downloaded_at': DateTime.now().toIso8601String(),
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+        return completed;
+      }
+    }
+
     _cancelled.remove(publication.id);
     final client = http.Client();
     _clients[publication.id] = client;
@@ -119,7 +143,7 @@ class PdfService {
       var received = existing;
       onProgress(received, total);
 
-      await for (final chunk in response.stream) {
+      await for (final chunk in response.stream.timeout(const Duration(minutes: 2))) {
         if (_cancelled.contains(publication.id)) {
           throw const PdfDownloadCancelled();
         }
