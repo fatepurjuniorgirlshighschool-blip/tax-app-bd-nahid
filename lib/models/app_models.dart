@@ -1,13 +1,27 @@
 class Publication {
   final int id;
-  final String title, type, yearLabel;
-  final int version;
+  final String title, type, yearLabel, contentMode;
+  final int version, pdfVersion, pdfSize;
+  final bool pdfAvailable;
+  final String pdfSha256, pdfOriginalName;
+  bool get hasText => contentMode == 'text' || contentMode == 'both';
+  bool get hasPdf => pdfAvailable && pdfVersion > 0;
+
   Publication({required this.id, required this.title, required this.type,
-    required this.yearLabel, required this.version});
+    required this.yearLabel, required this.version, required this.contentMode,
+    required this.pdfVersion, required this.pdfSize, required this.pdfAvailable,
+    required this.pdfSha256, required this.pdfOriginalName});
+
   factory Publication.fromMap(Map<String, dynamic> m) => Publication(
     id: (m['id'] as num).toInt(), title: '${m['title'] ?? ''}',
     type: '${m['type'] ?? ''}', yearLabel: '${m['year_label'] ?? ''}',
-    version: (m['version'] as num?)?.toInt() ?? 1);
+    version: (m['version'] as num?)?.toInt() ?? 1,
+    contentMode: '${m['content_mode'] ?? 'text'}',
+    pdfVersion: (m['pdf_version'] as num?)?.toInt() ?? 0,
+    pdfSize: (m['pdf_size'] as num?)?.toInt() ?? 0,
+    pdfAvailable: m['pdf_available'] == true || m['pdf_available'] == 1,
+    pdfSha256: '${m['pdf_sha256'] ?? ''}',
+    pdfOriginalName: '${m['pdf_original_name'] ?? ''}');
 }
 
 class LawSection {
