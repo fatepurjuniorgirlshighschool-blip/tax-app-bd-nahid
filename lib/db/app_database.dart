@@ -10,7 +10,7 @@ class AppDatabase {
   Future<Database> get database async {
     if (_db != null) return _db!;
     final path = p.join(await getDatabasesPath(), 'income_tax_law.db');
-    _db = await openDatabase(path, version: 2, onCreate: (db, version) async {
+    _db = await openDatabase(path, version: 3, onCreate: (db, version) async {
       await db.execute('''
         CREATE TABLE publications(
           id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL,
@@ -55,6 +55,17 @@ class AppDatabase {
       if (oldVersion < 2) await _createReferenceTables(db);
     });
     return _db!;
+  }
+
+  Future<void> _createPdfTables(DatabaseExecutor db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS pdf_downloads(
+      publication_id INTEGER PRIMARY KEY, pdf_version INTEGER NOT NULL,
+      local_path TEXT NOT NULL, file_size INTEGER NOT NULL DEFAULT 0,
+      sha256 TEXT, downloaded_at TEXT)''');
+    await db.execute('''CREATE TABLE IF NOT EXISTS pdf_reading_state(
+      publication_id INTEGER PRIMARY KEY, pdf_version INTEGER NOT NULL DEFAULT 0,
+      last_page INTEGER NOT NULL DEFAULT 1, bookmarks_json TEXT NOT NULL DEFAULT '[]',
+      updated_at TEXT)''');
   }
 
   Future<void> _createReferenceTables(DatabaseExecutor db) async {
@@ -102,7 +113,7 @@ class AppDatabase {
         final m = Map<String, dynamic>.from(raw as Map);
         if (module == 'publications') {
           await txn.insert('publications', {
-            ...m, 'is_active': (m['is_active'] == true || m['is_active'] == 1) ? 1 : 0
+            ...m, 'content_mode': m['content_mode'] ?? 'text',\n            'pdf_available': (m['pdf_available'] == true || m['pdf_available'] == 1) ? 1 : 0,\n            'pdf_version': m['pdf_version'] ?? 0, 'pdf_size': m['pdf_size'] ?? 0,\n            'pdf_sha256': m['pdf_sha256'], 'pdf_original_name': m['pdf_original_name'],\n            'is_active': (m['is_active'] == true || m['is_active'] == 1) ? 1 : 0
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         } else if (module == 'sections') {
           await txn.insert('sections', m, conflictAlgorithm: ConflictAlgorithm.replace);
