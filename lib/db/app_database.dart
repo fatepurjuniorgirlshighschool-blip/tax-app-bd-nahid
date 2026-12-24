@@ -14,8 +14,10 @@ class AppDatabase {
       await db.execute('''
         CREATE TABLE publications(
           id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL,
-          year_label TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1,
-          is_active INTEGER NOT NULL DEFAULT 1, updated_at TEXT
+          year_label TEXT NOT NULL, content_mode TEXT NOT NULL DEFAULT 'text',
+          pdf_available INTEGER NOT NULL DEFAULT 0, pdf_version INTEGER NOT NULL DEFAULT 0,
+          pdf_size INTEGER NOT NULL DEFAULT 0, pdf_sha256 TEXT, pdf_original_name TEXT,
+          version INTEGER NOT NULL DEFAULT 1, is_active INTEGER NOT NULL DEFAULT 1, updated_at TEXT
         )''');
       await db.execute('''
         CREATE TABLE sections(
@@ -51,8 +53,18 @@ class AppDatabase {
         )''');
       await db.execute('''CREATE TABLE sync_state(module_name TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0, updated_at TEXT)''');
       await _createReferenceTables(db);
+      await _createPdfTables(db);
     }, onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 2) await _createReferenceTables(db);
+      if (oldVersion < 3) {
+        await db.execute("ALTER TABLE publications ADD COLUMN content_mode TEXT NOT NULL DEFAULT 'text'");
+        await db.execute('ALTER TABLE publications ADD COLUMN pdf_available INTEGER NOT NULL DEFAULT 0');
+        await db.execute('ALTER TABLE publications ADD COLUMN pdf_version INTEGER NOT NULL DEFAULT 0');
+        await db.execute('ALTER TABLE publications ADD COLUMN pdf_size INTEGER NOT NULL DEFAULT 0');
+        await db.execute('ALTER TABLE publications ADD COLUMN pdf_sha256 TEXT');
+        await db.execute('ALTER TABLE publications ADD COLUMN pdf_original_name TEXT');
+        await _createPdfTables(db);
+      }
     });
     return _db!;
   }
