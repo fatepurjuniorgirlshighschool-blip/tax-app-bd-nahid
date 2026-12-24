@@ -17,6 +17,7 @@ class PdfReaderScreen extends StatefulWidget {
 class _PdfReaderScreenState extends State<PdfReaderScreen> {
   final PdfViewerController _controller = PdfViewerController();
   PdfTextSearchSession? _searchSession;
+  Object? _viewerDocument;
   PdfLocalCopy? _copy;
   PdfReadingData? _reading;
   File? _previousFile;
@@ -147,9 +148,12 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   }
 
   void _onViewerReady(PdfDocument document, PdfViewerController controller) {
-    _searchSession?.dispose();
-    _searchSession = PdfTextSearchSession(controller, useCompactText: true);
-    if (mounted) setState(() => _viewerReady = true);
+    if (!identical(_viewerDocument, document)) {
+      _searchSession?.dispose();
+      _viewerDocument = document;
+      _searchSession = PdfTextSearchSession(controller, useCompactText: true);
+    }
+    if (mounted && !_viewerReady) setState(() => _viewerReady = true);
   }
 
   void _onPageChanged(int? page) {
@@ -387,7 +391,7 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     if (currentVersion >= widget.publication.pdfVersion) {
       return const SizedBox.shrink();
     }
-    final progress = _total > 0 ? (_received / _total).clamp(0.0, 1.0) : null;
+    final progress = _total > 0 ? (_received / _total).clamp(0.0, 1.0).toDouble() : null;
     return Material(
       color: Theme.of(context).colorScheme.secondaryContainer,
       child: Padding(
