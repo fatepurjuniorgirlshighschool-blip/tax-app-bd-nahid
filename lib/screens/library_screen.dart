@@ -3,6 +3,7 @@ import '../db/app_database.dart';
 import '../models/app_models.dart';
 import 'reader_screen.dart';
 import 'pdf_reader_screen.dart';
+import '../services/pdf_service.dart';
 import '../services/sync_service.dart';
 
 class LibraryScreen extends StatefulWidget {
@@ -68,57 +69,185 @@ class TocScreen extends StatefulWidget {
   final Publication publication;
   final List<LawSection> sections;
   const TocScreen({super.key, required this.publication, required this.sections});
+
   @override
   State<TocScreen> createState() => _TocScreenState();
 }
+
 class _TocScreenState extends State<TocScreen> {
   late List<LawSection> sections;
+  late Publication publication;
+  bool _pdfUpdateAvailable = false;
+
   @override
-  void initState() { super.initState(); sections = widget.sections; SyncService.instance.dataRevision.addListener(_reload); }
+  void initState() {
+    super.initState();
+    sections = widget.sections;
+    publication = widget.publication;
+    SyncService.instance.dataRevision.addListener(_reload);
+    _checkPdfUpdate();
+  }
+
   @override
-  void dispose() { SyncService.instance.dataRevision.removeListener(_reload); super.dispose(); }
+  void dispose() {
+    SyncService.instance.dataRevision.removeListener(_reload);
+    super.dispose();
+  }
+
+  Future<void> _checkPdfUpdate() async {
+    if (!publication.hasPdf) return;
+    final local = await PdfService.instance.localCopy(publication.id);
+    if (!mounted) return;
+    setState(() {
+      _pdfUpdateAvailable =
+          local != null && local.version < publication.pdfVersion;
+    });
+  }
+
   Future<void> _reload() async {
     final db = await AppDatabase.instance.database;
-    final rows = await db.query('sections', where: 'publication_id=? AND parent_id IS NULL',
-      whereArgs: [widget.publication.id], orderBy: 'sort_order,id');
-    if (mounted) setState(() => sections = rows.map(LawSection.fromMap).toList());
+    final rows = await db.query(
+      'sections',
+      where: 'publication_id=? AND parent_id IS NULL',
+      whereArgs: [publication.id],
+      orderBy: 'sort_order,id',
+    );
+    final publicationRows = await db.query(
+      'publications',
+      where: 'id=?',
+      whereArgs: [publication.id],
+      limit: 1,
+    );
+    if (!mounted) return;
+    setState(() {
+      sections = rows.map(LawSection.fromMap).toList();
+      if (publicationRows.isNotEmpty) {
+        publication = Publication.fromMap(publicationRows.first);
+      }
+    });
+    await _checkPdfUpdate();
   }
+
+  void _openPdf() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PdfReaderScreen(publication: publication),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: Text(widget.publication.title),
-      actions: [
-        if (widget.publication.hasPdf)
-          IconButton(
-            tooltip: 'সম্পূর্ণ PDF',
-            onPressed: () => Navigator.push(context, MaterialPageRoute(
-              builder: (_) => PdfReaderScreen(publication: widget.publication),
-            )),
-            icon: const Icon(Icons.picture_as_pdf_rounded, color: Colors.red),
-          ),
-      ],
-    ),
-    body: sections.isEmpty ? const Center(child: Text('এই প্রকাশনায় কোনো অধ্যায় পাওয়া যায়নি')) :
-      ListView(children: sections.map((s) => ExpansionTile(
-        key: ValueKey('toc-${s.id}-${s.title}'),
-        title: Text('${s.sectionNo} — ${s.title}'),
-        children: [
-          FutureBuilder<List<Map<String,Object?>>>(
-            future: AppDatabase.instance.database.then((db) => db.query('sections',
-              where: 'parent_id=?', whereArgs: [s.id], orderBy: 'sort_order,id')),
-            builder: (context, snap) {
-              if (!snap.hasData) return const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator());
-              return Column(children: snap.data!.map((m) {
-                final child = LawSection.fromMap(m);
-                return ListTile(title: Text('${child.sectionNo} — ${child.title}'),
-                  subtitle: Text(child.status == 'amended' ? 'সংশোধিত' : child.status == 'repealed' ? 'রহিত' : 'কার্যকর'),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReaderScreen(section: child))));
-              }).toList());
-            },
-          ),
-          ListTile(leading: const Icon(Icons.article), title: const Text('অধ্যায়ের বিষয়বস্তু খুলুন'),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ReaderScreen(section: s)))),
-        ],
-      )).toList()),
-  );
+        appBar: AppBar(
+          title: Text(publication.title),
+          actions: [
+            if (publication.hasPdf)
+              IconButton(
+                tooltip: 'সম্পূর্ণ PDF',
+                onPressed: _openPdf,
+                icon: const Icon(
+                  Icons.picture_as_pdf_rounded,
+                  color: Colors.red,
+                ),
+              ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (_pdfUpdateAvailable)
+              MaterialBanner(
+                content: const Text(
+                  'এই প্রকাশনার নতুন PDF সংস্করণ পাওয়া গেছে।',
+                ),
+                leading: const Icon(Icons.system_update_alt),
+                actions: [
+                  TextButton(
+                    onPressed: _openPdf,
+                    child: const Text('দেখুন / আপডেট করুন'),
+                  ),
+                ],
+              ),
+            Expanded(
+              child: sections.isEmpty
+                  ? const Center(
+                      child: Text('এই প্রকাশনায় কোনো অধ্যায় পাওয়া যায়নি'),
+                    )
+                  : ListView(
+                      children: sections
+                          .map(
+                            (section) => ExpansionTile(
+                              key: ValueKey(
+                                'toc-${section.id}-${section.title}',
+                              ),
+                              title: Text(
+                                '${section.sectionNo} — ${section.title}',
+                              ),
+                              children: [
+                                FutureBuilder<List<Map<String, Object?>>>(
+                                  future: AppDatabase.instance.database.then(
+                                    (db) => db.query(
+                                      'sections',
+                                      where: 'parent_id=?',
+                                      whereArgs: [section.id],
+                                      orderBy: 'sort_order,id',
+                                    ),
+                                  ),
+                                  builder: (context, snapshot) {
+                                    if (!snapshot.hasData) {
+                                      return const Padding(
+                                        padding: EdgeInsets.all(12),
+                                        child: CircularProgressIndicator(),
+                                      );
+                                    }
+                                    return Column(
+                                      children: snapshot.data!.map((row) {
+                                        final child = LawSection.fromMap(row);
+                                        return ListTile(
+                                          title: Text(
+                                            '${child.sectionNo} — ${child.title}',
+                                          ),
+                                          subtitle: Text(
+                                            child.status == 'amended'
+                                                ? 'সংশোধিত'
+                                                : child.status == 'repealed'
+                                                    ? 'রহিত'
+                                                    : 'কার্যকর',
+                                          ),
+                                          onTap: () => Navigator.push(
+                                            context,
+                                            MaterialPageRoute(
+                                              builder: (_) => ReaderScreen(
+                                                section: child,
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    );
+                                  },
+                                ),
+                                ListTile(
+                                  leading: const Icon(Icons.article),
+                                  title: const Text(
+                                    'অধ্যায়ের বিষয়বস্তু খুলুন',
+                                  ),
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ReaderScreen(
+                                        section: section,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                          .toList(),
+                    ),
+            ),
+          ],
+        ),
+      );
 }
