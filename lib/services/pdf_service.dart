@@ -222,7 +222,7 @@ class PdfService {
           .toList();
     } catch (_) {}
     return PdfReadingData(
-      lastPage: ((row['last_page'] as num?)?.toInt() ?? 1).clamp(1, 1000000),
+      lastPage: ((row['last_page'] as num?)?.toInt() ?? 1).clamp(1, 1000000).toInt(),
       bookmarks: pages.toSet(),
     );
   }
