@@ -125,7 +125,7 @@ class PdfService {
       final append = response.statusCode == 206 && existing > 0;
       if (response.statusCode == 206 && existing > 0) {
         final contentRange = response.headers['content-range'] ?? '';
-        final match = RegExp(r'^bytes (\\d+)-').firstMatch(contentRange);
+        final match = RegExp(r'^bytes (\d+)-').firstMatch(contentRange);
         if (match == null || int.parse(match.group(1)!) != existing) {
           throw Exception('Server returned an unexpected PDF byte range.');
         }
