@@ -128,13 +128,14 @@ class _TocScreenState extends State<TocScreen> {
     await _checkPdfUpdate();
   }
 
-  void _openPdf() {
-    Navigator.push(
+  Future<void> _openPdf() async {
+    await Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => PdfReaderScreen(publication: publication),
       ),
     );
+    await _checkPdfUpdate();
   }
 
   @override
