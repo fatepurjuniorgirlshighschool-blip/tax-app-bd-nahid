@@ -17,8 +17,8 @@ class Publication {
     type: '${m['type'] ?? ''}', yearLabel: '${m['year_label'] ?? ''}',
     version: (m['version'] as num?)?.toInt() ?? 1,
     contentMode: '${m['content_mode'] ?? 'text'}',
-    pdfVersion: (m['pdf_version'] as num?)?.toInt() ?? 0,
-    pdfSize: (m['pdf_size'] as num?)?.toInt() ?? 0,
+    pdfVersion: int.tryParse('${m['pdf_version'] ?? 0}') ?? 0,
+    pdfSize: int.tryParse('${m['pdf_size'] ?? 0}') ?? 0,
     pdfAvailable: m['pdf_available'] == true || m['pdf_available'] == 1,
     pdfSha256: '${m['pdf_sha256'] ?? ''}',
     pdfOriginalName: '${m['pdf_original_name'] ?? ''}');
