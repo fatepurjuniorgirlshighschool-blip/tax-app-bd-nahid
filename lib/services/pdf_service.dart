@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../db/app_database.dart';
 import '../models/app_models.dart';
@@ -125,7 +126,7 @@ class PdfService {
       final append = response.statusCode == 206 && existing > 0;
       if (response.statusCode == 206 && existing > 0) {
         final contentRange = response.headers['content-range'] ?? '';
-        final match = RegExp(r'^bytes (\d+)-').firstMatch(contentRange);
+        final match = RegExp(r'^bytes (\\d+)-').firstMatch(contentRange);
         if (match == null || int.parse(match.group(1)!) != existing) {
           throw Exception('Server returned an unexpected PDF byte range.');
         }
