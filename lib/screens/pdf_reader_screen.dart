@@ -20,7 +20,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
   Object? _viewerDocument;
   PdfLocalCopy? _copy;
   PdfReadingData? _reading;
-  File? _previousFile;
   bool _loading = true;
   bool _downloading = false;
   bool _viewerReady = false;
@@ -107,7 +106,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
       );
       if (!mounted) return;
       setState(() {
-        _previousFile = oldFile;
         _copy = local;
         _reading = reading;
         _currentPage = reading.lastPage;
@@ -125,7 +123,6 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
               await old.delete();
             } catch (_) {}
           }
-          if (mounted) setState(() => _previousFile = null);
         });
       }
     } on PdfDownloadCancelled {
