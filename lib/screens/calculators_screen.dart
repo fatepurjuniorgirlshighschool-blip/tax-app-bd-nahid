@@ -306,6 +306,24 @@ class _DynamicTaxCalculatorState extends State<DynamicTaxCalculator> {
         });
         return;
       }
+      if (_minimumTax > 0 && targetTax < _minimumTax) {
+        setState(() {
+          error = 'নির্বাচিত শ্রেণি ও এলাকার ন্যূনতম কর ৳ ${_money(_minimumTax)}। এর চেয়ে কম করের লক্ষ্য ধরে আয় নির্ণয় করা যাবে না।';
+          hasCalculated = false;
+        });
+        return;
+      }
+      if (_minimumTax > 0 && targetTax == _minimumTax) {
+        setState(() {
+          error = '';
+          hasCalculated = true;
+          resultTitle = 'ন্যূনতম কর প্রযোজ্য হওয়ার আয়সীমা';
+          resultValue = '৳ ${_money(exemption + 1)}';
+          resultDetails =
+              'করবর্ষ: ${_yearLabel(selectedYear)}\\nলক্ষ্যমাত্রা কর: ৳ ${_money(targetTax)}\\nকরমুক্ত সীমা: ৳ ${_money(exemption)}\\nন্যূনতম করের কারণে এই কর একাধিক আয়স্তরে প্রযোজ্য হতে পারে।';
+        });
+        return;
+      }
       var low = exemption;
       var high = exemption + 1000000;
       var guard = 0;
