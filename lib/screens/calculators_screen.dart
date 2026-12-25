@@ -307,7 +307,7 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
               TextField(controller: rebate, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(border: OutlineInputBorder(), prefixText: '৳ ', hintText: 'না থাকলে ০ লিখুন'), onChanged: (_) => setState(() => calculated = false)),
               if (flat && !reverseMode) ...[
                 const SizedBox(height: 10),
-                SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('আমি নতুন করদাতা'), subtitle: const Text('নতুন করদাতার ন্যূনতম কর প্রযোজ্য হলে চালু করুন'), value: newTaxpayer, onChanged: hasNewMinimum ? (v) => setState(() { newTaxpayer = v; calculated = false; }) : null),
+                SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('আমি নতুন করদাতা'), value: newTaxpayer, onChanged: hasNewMinimum ? (v) => setState(() { newTaxpayer = v; calculated = false; }) : null),
               ] else if (!reverseMode) ...[
                 const SizedBox(height: 14),
                 const Text('ন্যূনতম করের এলাকার ধরন', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -323,7 +323,7 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
                   onChanged: (v) => setState(() { area = v ?? 'other'; calculated = false; }),
                 ),
               ],
-              ]
+              ],
               const SizedBox(height: 16),
               SizedBox(height: 48, child: FilledButton.icon(onPressed: calculate, icon: const Icon(Icons.calculate), label: Text(reverseMode ? 'আয় নির্ণয় করুন' : 'কর হিসাব করুন'))),
               if (error.isNotEmpty) ...[
