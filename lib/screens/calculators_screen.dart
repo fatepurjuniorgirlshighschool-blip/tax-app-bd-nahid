@@ -274,8 +274,8 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
               ],
               if ((y!['applicability'] ?? '').toString().isNotEmpty || (y!['notes'] ?? '').toString().isNotEmpty) ...[
                 const SizedBox(height: 12),
-                if ((y['applicability'] ?? '').toString().isNotEmpty) Text('প্রযোজ্যতা: ' + y!['applicability'].toString(), style: Theme.of(context).textTheme.bodySmall),
-                if ((y['notes'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text(y!['notes'].toString(), style: Theme.of(context).textTheme.bodySmall)),
+                if ((y!['applicability'] ?? '').toString().isNotEmpty) Text('প্রযোজ্যতা: ' + y!['applicability'].toString(), style: Theme.of(context).textTheme.bodySmall),
+                if ((y!['notes'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text(y!['notes'].toString(), style: Theme.of(context).textTheme.bodySmall)),
               ],
               const SizedBox(height: 16),
               const Text('নোট: এই হিসাব সংযুক্ত নিয়মাবলীর ভিত্তিতে। তামাকজাত পণ্যের উৎপাদন ব্যবসার আয়, উৎসে কর, সারচার্জ এবং অন্যান্য বিশেষ বিধান আলাদাভাবে যাচাই করতে হবে। বিনিয়োগ রেয়াতের অঙ্ক ব্যবহারকারী নিজে প্রদান করেন।', style: TextStyle(fontSize: 12, color: Colors.black54)),
