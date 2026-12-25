@@ -96,7 +96,7 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
     var amount = n(y[key]);
     if (guardian) {
       final count = int.tryParse(childCount.text.trim()) ?? 0;
-      amount += count.clamp(0, 100) * n(y['disabled_child_extra']);
+      amount += count.clamp(0, 100).toDouble() * n(y['disabled_child_extra']);
     }
     return amount;
   }
