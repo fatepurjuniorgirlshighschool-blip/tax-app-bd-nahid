@@ -73,11 +73,11 @@ class SyncService {
         final serverVersion = (incomeTaxInfo['version'] as num?)?.toInt() ?? 0;
         final localVersion = await AppDatabase.instance.moduleVersion('income_tax_rules');
         if (serverVersion > localVersion) {
-          final uri = Uri.parse('\${baseUrl}download.php').replace(queryParameters: {
+          final uri = Uri.parse('${baseUrl}download.php').replace(queryParameters: {
             'module': 'income_tax_rules', 'since_version': '$localVersion',
           });
           final r = await http.get(uri).timeout(const Duration(seconds: 45));
-          if (r.statusCode != 200) throw Exception('income_tax_rules download HTTP \${r.statusCode}');
+          if (r.statusCode != 200) throw Exception('income_tax_rules download HTTP ${r.statusCode}');
           final data = jsonDecode(r.body) as Map<String, dynamic>;
           if (data['success'] != true) throw Exception(data['message'] ?? 'Income tax rules download failed');
           final records = data['records'] as List<dynamic>? ?? [];
