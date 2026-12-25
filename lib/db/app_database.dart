@@ -83,7 +83,7 @@ class AppDatabase {
       await txn.delete('income_tax_years');
       for (final raw in records) {
         final row = Map<String, dynamic>.from(raw as Map);
-        final year = '\${row['tax_year'] ?? ''}';
+        final year = row['tax_year']?.toString() ?? '';
         if (year.isEmpty) continue;
         await txn.insert('income_tax_years', {
           'tax_year': year,
