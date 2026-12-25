@@ -136,10 +136,16 @@ class _DynamicTaxCalculatorState extends State<DynamicTaxCalculator> {
     if (categories.isNotEmpty) return categories;
     final freeLimits = _asMap(yearData['free_limits']);
     if (freeLimits.isNotEmpty) {
+      const categoryLabels = {
+        'male': 'পুরুষ',
+        'female': 'মহিলা',
+        'shemale': 'তৃতীয় লিঙ্গ',
+        'special': 'বিশেষ শ্রেণি',
+      };
       return {
         for (final entry in freeLimits.entries)
           entry.key: {
-            'label': entry.key,
+            'label': categoryLabels[entry.key] ?? entry.key,
             'exemption': entry.value,
           }
       };
