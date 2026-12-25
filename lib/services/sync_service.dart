@@ -68,6 +68,25 @@ class SyncService {
         changed = true;
       }
 
+      final incomeTaxInfo = modules['income_tax_rules'];
+      if (incomeTaxInfo != null) {
+        final serverVersion = (incomeTaxInfo['version'] as num?)?.toInt() ?? 0;
+        final localVersion = await AppDatabase.instance.moduleVersion('income_tax_rules');
+        if (serverVersion > localVersion) {
+          final uri = Uri.parse('\${baseUrl}download.php').replace(queryParameters: {
+            'module': 'income_tax_rules', 'since_version': '$localVersion',
+          });
+          final r = await http.get(uri).timeout(const Duration(seconds: 45));
+          if (r.statusCode != 200) throw Exception('income_tax_rules download HTTP \${r.statusCode}');
+          final data = jsonDecode(r.body) as Map<String, dynamic>;
+          if (data['success'] != true) throw Exception(data['message'] ?? 'Income tax rules download failed');
+          final records = data['records'] as List<dynamic>? ?? [];
+          final version = (data['version'] as num?)?.toInt() ?? serverVersion;
+          await AppDatabase.instance.replaceIncomeTaxSnapshot(records, version);
+          changed = true;
+        }
+      }
+
       for (final module in ['tax_rates', 'surcharges', 'gp_rates']) {
         final info = modules[module];
         if (info == null) continue;
