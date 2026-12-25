@@ -299,7 +299,7 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
               const SizedBox(height: 14),
               Text(reverseMode ? 'স্ল্যাব অনুযায়ী কর (টাকা)' : 'বার্ষিক মোট আয় (টাকা)', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 7),
-              TextField(controller: income, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(border: OutlineInputBorder(), prefixText: '৳ ', hintText: reverseMode ? 'কর লিখুন' : 'মোট আয় লিখুন'), onChanged: (_) => setState(() => calculated = false)),
+              TextField(controller: income, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: InputDecoration(border: const OutlineInputBorder(), prefixText: '৳ ', hintText: reverseMode ? 'কর লিখুন' : 'মোট আয় লিখুন'), onChanged: (_) => setState(() => calculated = false)),
               if (reverseMode)
                 const Padding(padding: EdgeInsets.only(top: 5), child: Text('রেয়াত ও ন্যূনতম করের আগের স্ল্যাব কর লিখুন।', style: TextStyle(fontSize: 11, color: Colors.black54))),
               if (!reverseMode) ...[
