@@ -220,7 +220,7 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
                 onChanged: (v) => setState(() { category = v ?? 'general'; calculated = false; }),
               ),
               const SizedBox(height: 10),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('আমি প্রতিবন্ধী সন্তানের পিতা-মাতা / আইনানুগ অভিভাবক'), value: guardian, onChanged: (v) => setState(() { guardian = v; calculated = false; })),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('আমি প্রতিবন্ধী সন্তানের পিতা-মাতা / আইনানুগ অভিভাবক'), subtitle: const Text('পিতা ও মাতা দুজনেই করদাতা হলে যেকোনো একজন এই সুবিধা নেবেন।'), value: guardian, onChanged: (v) => setState(() { guardian = v; calculated = false; })),
               if (guardian) ...[
                 const Text('প্রতিবন্ধী সন্তান / পোষ্যের সংখ্যা'),
                 const SizedBox(height: 6),
