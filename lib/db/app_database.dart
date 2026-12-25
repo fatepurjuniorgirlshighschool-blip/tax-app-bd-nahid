@@ -10,7 +10,7 @@ class AppDatabase {
   Future<Database> get database async {
     if (_db != null) return _db!;
     final path = p.join(await getDatabasesPath(), 'income_tax_law.db');
-    _db = await openDatabase(path, version: 3, onCreate: (db, version) async {
+    _db = await openDatabase(path, version: 4, onCreate: (db, version) async {
       await db.execute('''
         CREATE TABLE publications(
           id INTEGER PRIMARY KEY, title TEXT NOT NULL, type TEXT NOT NULL,
@@ -54,6 +54,7 @@ class AppDatabase {
       await db.execute('''CREATE TABLE sync_state(module_name TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0, updated_at TEXT)''');
       await _createReferenceTables(db);
       await _createPdfTables(db);
+      await _createIncomeTaxTables(db);
     }, onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 2) await _createReferenceTables(db);
       if (oldVersion < 3) {
@@ -65,8 +66,37 @@ class AppDatabase {
         await db.execute('ALTER TABLE publications ADD COLUMN pdf_original_name TEXT');
         await _createPdfTables(db);
       }
+      if (oldVersion < 4) await _createIncomeTaxTables(db);
     });
     return _db!;
+  }
+
+
+  Future<void> _createIncomeTaxTables(DatabaseExecutor db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS income_tax_years(
+      tax_year TEXT PRIMARY KEY, data_json TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, updated_at TEXT)''');
+  }
+
+  Future<void> replaceIncomeTaxSnapshot(List<dynamic> records, int version) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete('income_tax_years');
+      for (final raw in records) {
+        final row = Map<String, dynamic>.from(raw as Map);
+        final year = '\${row['tax_year'] ?? ''}';
+        if (year.isEmpty) continue;
+        await txn.insert('income_tax_years', {
+          'tax_year': year,
+          'data_json': jsonEncode(row),
+          'version': (row['version'] as num?)?.toInt() ?? 1,
+          'updated_at': row['updated_at']?.toString(),
+        });
+      }
+      await txn.insert('sync_state', {
+        'module_name': 'income_tax_rules', 'version': version,
+        'updated_at': DateTime.now().toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
   }
 
   Future<void> _createPdfTables(DatabaseExecutor db) async {
