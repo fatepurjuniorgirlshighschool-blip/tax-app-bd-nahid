@@ -17,7 +17,7 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
   Map<String, dynamic>? selected;
   String category = 'general';
   String area = 'other';
-  bool guardian = false, newTaxpayer = false, tobaccoIncome = false;
+  bool guardian = false, newTaxpayer = false, reverseMode = false;
   bool calculated = false;
   String error = '';
   Map<String, String> result = {};
@@ -124,6 +124,30 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
     return tax;
   }
 
+  double? incomeFromSlabTax(double targetTax, double freeLimit) {
+    if (targetTax <= 0) return null;
+    var remainingTax = targetTax;
+    var consumedIncome = 0.0;
+    final slabs = selected!['slabs'] as List<dynamic>? ?? [];
+    for (final item in slabs) {
+      final slab = Map<String, dynamic>.from(item as Map);
+      final rate = n(slab['rate']);
+      if (rate <= 0) continue;
+      if (slab['is_remaining'] == true || slab['amount_limit'] == null) {
+        return freeLimit + consumedIncome + remainingTax / rate;
+      }
+      final width = n(slab['amount_limit']);
+      if (width <= 0) continue;
+      final slabTaxAmount = width * rate;
+      if (remainingTax <= slabTaxAmount) {
+        return freeLimit + consumedIncome + remainingTax / rate;
+      }
+      remainingTax -= slabTaxAmount;
+      consumedIncome += width;
+    }
+    return null;
+  }
+
   double minimumTax() {
     final y = selected!;
     if (y['min_tax_mode'] == 'flat') {
@@ -150,15 +174,43 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
     final amount = double.tryParse(income.text.replaceAll(',', '').trim());
     final rebateAmount = double.tryParse(rebate.text.replaceAll(',', '').trim()) ?? 0;
     if (y == null) return;
-    if (amount == null || !amount.isFinite || amount < 0 || !rebateAmount.isFinite || rebateAmount < 0) {
-      setState(() { error = 'বার্ষিক আয় এবং কর রেয়াতের অঙ্ক সঠিকভাবে লিখুন।'; calculated = false; });
-      return;
-    }
-    if (tobaccoIncome) {
-      setState(() { error = 'তামাকজাত পণ্য উৎপাদন ব্যবসার আয়ের ক্ষেত্রে সাধারণ স্ল্যাব প্রযোজ্য নয়। সংযুক্ত নিয়মে বিকল্প হার দেওয়া নেই, তাই এই আয়সহ মোট কর এই ক্যালকুলেটর নির্ণয় করতে পারবে না।'; calculated = false; });
+    if (amount == null || !amount.isFinite || amount < 0 ||
+        (!reverseMode && (!rebateAmount.isFinite || rebateAmount < 0))) {
+      setState(() { error = reverseMode ? 'কর সঠিকভাবে লিখুন।' : 'আয় ও কর রেয়াতের অঙ্ক সঠিকভাবে লিখুন।'; calculated = false; });
       return;
     }
     final free = exemption();
+    if (reverseMode) {
+      if (amount == 0) {
+        setState(() {
+          error = '';
+          calculated = true;
+          result = {
+            'করবর্ষ': selected!['tax_year'].toString().replaceAll('-', '–'),
+            'করমুক্ত সীমা': money(free),
+            'সম্ভাব্য আয়': 'কর শূন্য হলে আয় করমুক্ত সীমার মধ্যে হতে পারে; নির্দিষ্ট আয় নির্ণয় সম্ভব নয়।',
+          };
+        });
+        return;
+      }
+      final estimatedIncome = incomeFromSlabTax(amount, free);
+      if (estimatedIncome == null || !estimatedIncome.isFinite) {
+        setState(() { error = 'প্রদত্ত করের জন্য স্ল্যাবে আয় নির্ণয় করা যাচ্ছে না। করবর্ষের স্ল্যাব যাচাই করুন।'; calculated = false; });
+        return;
+      }
+      setState(() {
+        error = '';
+        calculated = true;
+        result = {
+          'করবর্ষ': selected!['tax_year'].toString().replaceAll('-', '–'),
+          'করদাতার শ্রেণি': labels[category] ?? '',
+          'করমুক্ত সীমা': money(free),
+          'স্ল্যাব কর': money(amount),
+          'সম্ভাব্য বার্ষিক আয়': money(estimatedIncome),
+        };
+      });
+      return;
+    }
     final beforeRebate = slabTax(amount, free);
     final afterRebate = (beforeRebate - rebateAmount).clamp(0, double.infinity).toDouble();
     final minimum = amount > free ? minimumTax() : 0;
@@ -200,6 +252,24 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
               FilledButton.icon(onPressed: () async { await SyncService.instance.syncAll(); await load(); }, icon: const Icon(Icons.sync), label: const Text('এখন Sync করুন')),
             ])
           : ListView(padding: const EdgeInsets.all(16), children: [
+              Row(children: [
+                Expanded(child: RadioListTile<bool>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('আয় থেকে কর', style: TextStyle(fontSize: 13)),
+                  value: false,
+                  groupValue: reverseMode,
+                  onChanged: (v) => setState(() { reverseMode = v ?? false; calculated = false; error = ''; }),
+                )),
+                Expanded(child: RadioListTile<bool>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('কর থেকে আয়', style: TextStyle(fontSize: 13)),
+                  value: true,
+                  groupValue: reverseMode,
+                  onChanged: (v) => setState(() { reverseMode = v ?? false; calculated = false; error = ''; }),
+                )),
+              ]),
               const Text('করবর্ষ', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 7),
               DropdownButtonFormField<String>(
@@ -220,24 +290,25 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
                 onChanged: (v) => setState(() { category = v ?? 'general'; calculated = false; }),
               ),
               const SizedBox(height: 10),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('আমি প্রতিবন্ধী সন্তানের পিতা-মাতা / আইনানুগ অভিভাবক'), subtitle: const Text('পিতা ও মাতা দুজনেই করদাতা হলে যেকোনো একজন এই সুবিধা নেবেন।'), value: guardian, onChanged: (v) => setState(() { guardian = v; calculated = false; })),
+              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('প্রতিবন্ধী সন্তানের অভিভাবক'), value: guardian, onChanged: (v) => setState(() { guardian = v; calculated = false; })),
               if (guardian) ...[
                 const Text('প্রতিবন্ধী সন্তান / পোষ্যের সংখ্যা'),
                 const SizedBox(height: 6),
                 TextField(controller: childCount, keyboardType: TextInputType.number, decoration: const InputDecoration(border: OutlineInputBorder(), hintText: 'যেমন ১'), onChanged: (_) => setState(() => calculated = false)),
               ],
               const SizedBox(height: 14),
-              const Text('বার্ষিক মোট আয় (টাকা)', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(reverseMode ? 'স্ল্যাব অনুযায়ী কর (টাকা)' : 'বার্ষিক মোট আয় (টাকা)', style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 7),
-              TextField(controller: income, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(border: OutlineInputBorder(), prefixText: '৳ ', hintText: 'মোট আয় লিখুন'), onChanged: (_) => setState(() => calculated = false)),
+              TextField(controller: income, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(border: OutlineInputBorder(), prefixText: '৳ ', hintText: reverseMode ? 'কর লিখুন' : 'মোট আয় লিখুন'), onChanged: (_) => setState(() => calculated = false)),
+              if (!reverseMode) ...[
               const SizedBox(height: 14),
               const Text('বিনিয়োগজনিত কর রেয়াত (টাকা)', style: TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 7),
               TextField(controller: rebate, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(border: OutlineInputBorder(), prefixText: '৳ ', hintText: 'না থাকলে ০ লিখুন'), onChanged: (_) => setState(() => calculated = false)),
-              if (flat) ...[
+              if (flat && !reverseMode) ...[
                 const SizedBox(height: 10),
                 SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('আমি নতুন করদাতা'), subtitle: const Text('নতুন করদাতার ন্যূনতম কর প্রযোজ্য হলে চালু করুন'), value: newTaxpayer, onChanged: hasNewMinimum ? (v) => setState(() { newTaxpayer = v; calculated = false; }) : null),
-              ] else ...[
+              ] else if (!reverseMode) ...[
                 const SizedBox(height: 14),
                 const Text('ন্যূনতম করের এলাকার ধরন', style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 7),
@@ -252,10 +323,9 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
                   onChanged: (v) => setState(() { area = v ?? 'other'; calculated = false; }),
                 ),
               ],
-              const SizedBox(height: 10),
-              SwitchListTile(contentPadding: EdgeInsets.zero, title: const Text('আয়ের মধ্যে তামাকজাত পণ্য উৎপাদন ব্যবসার আয় আছে'), subtitle: const Text('থাকলে সাধারণ স্ল্যাব দিয়ে মোট কর নির্ণয় করা যাবে না।'), value: tobaccoIncome, onChanged: (v) => setState(() { tobaccoIncome = v; calculated = false; })),
+              ]
               const SizedBox(height: 16),
-              SizedBox(height: 52, child: FilledButton.icon(onPressed: calculate, icon: const Icon(Icons.calculate), label: const Text('কর হিসাব করুন'))),
+              SizedBox(height: 48, child: FilledButton.icon(onPressed: calculate, icon: const Icon(Icons.calculate), label: Text(reverseMode ? 'আয় নির্ণয় করুন' : 'কর হিসাব করুন'))),
               if (error.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Container(padding: const EdgeInsets.all(14), decoration: BoxDecoration(color: Colors.orange.shade50, borderRadius: BorderRadius.circular(12)), child: Text(error, style: TextStyle(color: Colors.orange.shade900))),
@@ -272,13 +342,8 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
                   ]))),
                 ]))),
               ],
-              if ((y!['applicability'] ?? '').toString().isNotEmpty || (y!['notes'] ?? '').toString().isNotEmpty) ...[
-                const SizedBox(height: 12),
-                if ((y!['applicability'] ?? '').toString().isNotEmpty) Text('প্রযোজ্যতা: ' + y!['applicability'].toString(), style: Theme.of(context).textTheme.bodySmall),
-                if ((y!['notes'] ?? '').toString().isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Text(y!['notes'].toString(), style: Theme.of(context).textTheme.bodySmall)),
-              ],
-              const SizedBox(height: 16),
-              const Text('নোট: এই হিসাব সংযুক্ত নিয়মাবলীর ভিত্তিতে। তামাকজাত পণ্যের উৎপাদন ব্যবসার আয়, উৎসে কর, সারচার্জ এবং অন্যান্য বিশেষ বিধান আলাদাভাবে যাচাই করতে হবে। বিনিয়োগ রেয়াতের অঙ্ক ব্যবহারকারী নিজে প্রদান করেন।', style: TextStyle(fontSize: 12, color: Colors.black54)),
+              const SizedBox(height: 10),
+              const Text('হিসাবটি স্ল্যাব অনুযায়ী; উৎসে কর ও সারচার্জ অন্তর্ভুক্ত নয়।', style: TextStyle(fontSize: 11, color: Colors.black54)),
             ]),
     );
   }
