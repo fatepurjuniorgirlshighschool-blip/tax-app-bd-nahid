@@ -174,8 +174,8 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
         'স্ল্যাব অনুযায়ী কর': money(beforeRebate),
         'বিনিয়োগ রেয়াত': money(rebateAmount),
         'রেয়াতের পর কর': money(afterRebate),
-        'ন্যূনতম কর': amount > free ? money(minimum) : 'প্রযোজ্য নয়',
-        'চূড়ান্ত প্রদেয় কর': money(payable),
+        'ন্যূনতম কর': amount > free ? money(minimum.toDouble()) : 'প্রযোজ্য নয়',
+        'চূড়ান্ত প্রদেয় কর': money(payable.toDouble()),
       };
       if (applied) result['প্রয়োগ'] = 'রেয়াতের পর কর ন্যূনতম করের কম হওয়ায় ন্যূনতম কর প্রযোজ্য হয়েছে।';
     });
