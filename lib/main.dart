@@ -96,7 +96,6 @@ class _IncomeTaxLawAppState extends State<IncomeTaxLawApp> {
         textTheme: const TextTheme(bodyMedium: TextStyle(height: 1.45)),
         pageTransitionsTheme: const PageTransitionsTheme(builders: {
           TargetPlatform.android: ZoomPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
           TargetPlatform.macOS: ZoomPageTransitionsBuilder(),
           TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
           TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
