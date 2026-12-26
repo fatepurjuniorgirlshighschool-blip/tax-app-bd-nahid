@@ -33,7 +33,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final p = (await db.rawQuery('SELECT COUNT(*) c FROM publications WHERE is_active=1')).first['c'] as int? ?? 0;
     final s = (await db.rawQuery('SELECT COUNT(*) c FROM sections')).first['c'] as int? ?? 0;
     if (!mounted) return;
-    setState(() { lastUpdated = stamp == null ? 'এখনো Sync হয়নি' : bengaliDateTime(DateTime.parse(stamp)); pubCount = p; sectionCount = s; });
+    final parsedStamp = stamp == null ? null : DateTime.tryParse(stamp);
+    setState(() { lastUpdated = stamp == null ? 'এখনো Sync হয়নি' : (parsedStamp == null ? 'সর্বশেষ Sync: অজানা' : bengaliDateTime(parsedStamp)); pubCount = p; sectionCount = s; });
   }
   Future<void> sync() async {
     if (onlineSyncing) return;
@@ -54,7 +55,6 @@ class _HomeScreenState extends State<HomeScreen> {
       _QuickItem('কর হার', 'করবর্ষ অনুযায়ী করের স্ল্যাব', Icons.percent_rounded, const Color(0xFFFFF3E5), const Color(0xFFE18A25), () => open(const ReferenceScreen(kind: ReferenceKind.taxRate))),
       _QuickItem('সারচার্জ', 'করবর্ষ অনুযায়ী সারচার্জ', Icons.account_balance_wallet_rounded, const Color(0xFFF2ECFF), const Color(0xFF8055C8), () => open(const ReferenceScreen(kind: ReferenceKind.surcharge))),
       _QuickItem('জিপি রেট', 'প্রাসঙ্গিক রেট ও রেফারেন্স', Icons.show_chart_rounded, const Color(0xFFFFEDEF), const Color(0xFFD44D68), () => open(const ReferenceScreen(kind: ReferenceKind.gpRate))),
-      _QuickItem('অডিট তালিকা', 'অডিট সংক্রান্ত তালিকা', Icons.fact_check_rounded, const Color(0xFFE9F6FA), const Color(0xFF2585A0), () => open(const ReferenceScreen(kind: ReferenceKind.audit))),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Income Tax Law'), actions: [

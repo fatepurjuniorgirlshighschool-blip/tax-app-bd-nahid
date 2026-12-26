@@ -97,7 +97,7 @@ class _GlobalSearchScreenState extends State<GlobalSearchScreen> {
                     ? '${item['section_no'] ?? ''} — ${item['title'] ?? ''}'
                     : '${item['title'] ?? item['rule_key'] ?? ''}';
                   final subtitle = isSection
-                    ? '${item['publication_title'] ?? ''} • ${item['publication_year'] ?? ''}\\n${clean('${item['content_html'] ?? ''}')}'
+                    ? '${item['publication_title'] ?? ''} • ${item['publication_year'] ?? ''}\n${clean('${item['content_html'] ?? ''}')}'
                     : 'ক্যালকুলেটর / রেফারেন্স • ${item['rule_key'] ?? ''}';
                   return Card(
                     child: ListTile(

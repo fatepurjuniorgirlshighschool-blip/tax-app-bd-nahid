@@ -33,6 +33,7 @@ class _IncomeTaxLawAppState extends State<IncomeTaxLawApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
+        fontFamily: 'NotoSansBengali',
         colorScheme: ColorScheme.fromSeed(seedColor: teal, brightness: Brightness.light),
         scaffoldBackgroundColor: const Color(0xFFF5F7FB),
         appBarTheme: const AppBarTheme(
@@ -54,15 +55,44 @@ class _IncomeTaxLawAppState extends State<IncomeTaxLawApp> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         ),
         navigationBarTheme: NavigationBarThemeData(
-          backgroundColor: Colors.white, indicatorColor: const Color(0xFFDDF5F0),
+          backgroundColor: Colors.white, elevation: 3, indicatorColor: const Color(0xFFDDF5F0),
           labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
-            fontSize: 11, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,
+            fontSize: 12, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,
           )),
         ),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         )),
+        chipTheme: ChipThemeData(
+          backgroundColor: Colors.white,
+          side: const BorderSide(color: Color(0xFFE1E7F0)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        )),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        )),
+        dialogTheme: DialogThemeData(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        ),
+        bottomSheetTheme: const BottomSheetThemeData(
+          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+        ),
+        snackBarTheme: SnackBarThemeData(
+          backgroundColor: navy,
+          contentTextStyle: const TextStyle(color: Colors.white),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        dividerTheme: const DividerThemeData(color: Color(0xFFE8EDF5), thickness: 1),
+        textTheme: const TextTheme(bodyMedium: TextStyle(height: 1.45)),
       ),
       home: const AppShell(),
     );

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../db/app_database.dart';
 import '../services/sync_service.dart';
 
-enum ReferenceKind { taxRate, surcharge, gpRate, audit }
+enum ReferenceKind { taxRate, surcharge, gpRate }
 
 class ReferenceScreen extends StatefulWidget {
  final ReferenceKind kind;
@@ -12,14 +12,13 @@ class ReferenceScreen extends StatefulWidget {
 }
 class _ReferenceScreenState extends State<ReferenceScreen>{
  List<Map<String,Object?>> records=[]; bool loading=true;
- String get heading=>switch(widget.kind){ReferenceKind.taxRate=>'কর হার',ReferenceKind.surcharge=>'সারচার্জ',ReferenceKind.gpRate=>'জিপি রেট',ReferenceKind.audit=>'অডিট তালিকা'};
- String get module=>switch(widget.kind){ReferenceKind.taxRate=>'tax_rates',ReferenceKind.surcharge=>'surcharges',ReferenceKind.gpRate=>'gp_rates',ReferenceKind.audit=>'audit'};
+ String get heading=>switch(widget.kind){ReferenceKind.taxRate=>'কর হার',ReferenceKind.surcharge=>'সারচার্জ',ReferenceKind.gpRate=>'জিপি রেট'};
+ String get module=>switch(widget.kind){ReferenceKind.taxRate=>'tax_rates',ReferenceKind.surcharge=>'surcharges',ReferenceKind.gpRate=>'gp_rates'};
  @override void initState(){super.initState();SyncService.instance.dataRevision.addListener(load);load();}
  @override void dispose(){SyncService.instance.dataRevision.removeListener(load);super.dispose();}
  Future<void> load()async{
   final db=await AppDatabase.instance.database; List<Map<String,Object?>> rows;
   if(widget.kind==ReferenceKind.gpRate){rows=await db.query('gp_rates',orderBy:'sort_order,business_type COLLATE NOCASE');}
-  else if(widget.kind==ReferenceKind.audit){rows=[];}
   else{rows=await db.query('reference_records',where:'module_name=?',whereArgs:[module],orderBy:'year_label DESC,sort_order,record_id');}
   if(mounted)setState((){records=rows;loading=false;});
  }

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../db/app_database.dart';
+import '../services/formatters.dart';
 import '../services/sync_service.dart';
 
 class CalculatorsScreen extends StatefulWidget {
@@ -166,7 +167,7 @@ class _CalculatorsScreenState extends State<CalculatorsScreen> {
       if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
       out.write(digits[i]);
     }
-    return '৳ ' + out.toString();
+    return '৳ ' + bengaliDigits(out.toString());
   }
 
   void calculate() {

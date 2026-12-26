@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../db/app_database.dart';
 import '../models/app_models.dart';
 import '../services/sync_service.dart';
@@ -21,6 +22,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     currentSection = widget.section;
     SyncService.instance.dataRevision.addListener(_refreshSection);
     load();
+    _loadFontSize();
   }
   @override
   void dispose() {
@@ -33,6 +35,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final rows = await db.query('sections', where: 'id=?', whereArgs: [widget.section.id], limit: 1);
     if (!mounted || rows.isEmpty) return;
     setState(() => currentSection = LawSection.fromMap(rows.first));
+  }
+  Future<void> _loadFontSize() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getDouble('reader_font_size');
+    if (!mounted || saved == null) return;
+    setState(() => fontSize = saved < 13 ? 13 : (saved > 25 ? 25 : saved));
   }
   Future<void> load() async {
     final db = await AppDatabase.instance.database;
@@ -52,7 +60,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
   Future<void> saveNote() async {
     final db = await AppDatabase.instance.database;
-    await db.insert('notes', {'section_id': widget.section.id, 'note': note.text});
+    final text = note.text.trim();
+    final existing = await db.query('notes', where: 'section_id=?', whereArgs: [widget.section.id], orderBy: 'id DESC', limit: 1);
+    if (existing.isEmpty) {
+      await db.insert('notes', {'section_id': widget.section.id, 'note': text});
+    } else {
+      final keepId = existing.first['id'];
+      await db.rawUpdate('UPDATE notes SET note=?, updated_at=CURRENT_TIMESTAMP WHERE id=?', [text, keepId]);
+      // Remove any older duplicate notes for this section.
+      await db.delete('notes', where: 'section_id=? AND id!=?', whereArgs: [widget.section.id, keepId]);
+    }
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('নোট সংরক্ষণ হয়েছে')));
   }
   @override
@@ -70,7 +87,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         ]),
         Row(children: [
           const Text('লেখার আকার'), Expanded(child: Slider(value: fontSize, min: 13, max: 25,
-            onChanged: (v) => setState(() => fontSize = v))),
+            onChanged: (v) { setState(() => fontSize = v); SharedPreferences.getInstance().then((p) => p.setDouble('reader_font_size', v)); })),
         ]),
         SelectableText(s.contentHtml, textAlign: TextAlign.justify,
           style: TextStyle(fontSize: fontSize, height: 1.65, color: Theme.of(context).colorScheme.onSurface)),
