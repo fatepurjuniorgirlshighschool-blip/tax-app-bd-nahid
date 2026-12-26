@@ -102,6 +102,10 @@ class _IncomeTaxLawAppState extends State<IncomeTaxLawApp> {
           TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
         }),
       ),
+      builder: (context, child) => SafeArea(
+        top: false, left: false, right: false, bottom: true,
+        child: child ?? const SizedBox.shrink(),
+      ),
       home: const AppShell(),
     );
   }

@@ -16,8 +16,8 @@ class _SavedScreenState extends State<SavedScreen> with SingleTickerProviderStat
   late TabController tabs;
   int _revision = 0;
   @override
-  void initState() { super.initState(); tabs = TabController(length: 2, vsync: this); SyncService.instance.dataRevision.addListener(_onSyncChanged); }
-  @override void dispose() { SyncService.instance.dataRevision.removeListener(_onSyncChanged); tabs.dispose(); super.dispose(); }
+  void initState() { super.initState(); tabs = TabController(length: 2, vsync: this); SyncService.instance.dataRevision.addListener(_onSyncChanged); AppDatabase.savedDataRevision.addListener(_onSyncChanged); }
+  @override void dispose() { SyncService.instance.dataRevision.removeListener(_onSyncChanged); AppDatabase.savedDataRevision.removeListener(_onSyncChanged); tabs.dispose(); super.dispose(); }
 
   Future<void> _editNote(Map<String, Object?> m) async {
     final controller = TextEditingController(text: '${m['note'] ?? ''}');

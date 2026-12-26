@@ -1,10 +1,15 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
+  /// Bumped whenever bookmarks or notes change anywhere in the app, so
+  /// the Saved tab (kept alive by IndexedStack) reloads fresh data
+  /// instead of showing a stale snapshot until the app is restarted.
+  static final ValueNotifier<int> savedDataRevision = ValueNotifier<int>(0);
   Database? _db;
 
   Future<Database> get database async {

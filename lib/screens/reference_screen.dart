@@ -11,11 +11,20 @@ class ReferenceScreen extends StatefulWidget {
  @override State<ReferenceScreen> createState()=>_ReferenceScreenState();
 }
 class _ReferenceScreenState extends State<ReferenceScreen>{
- List<Map<String,Object?>> records=[]; bool loading=true;
+ List<Map<String,Object?>> records=[]; bool loading=true; bool _syncing=false;
  String get heading=>switch(widget.kind){ReferenceKind.taxRate=>'কর হার',ReferenceKind.surcharge=>'সারচার্জ',ReferenceKind.gpRate=>'জিপি রেট',ReferenceKind.audit=>'অডিট তালিকা'};
  String get module=>switch(widget.kind){ReferenceKind.taxRate=>'tax_rates',ReferenceKind.surcharge=>'surcharges',ReferenceKind.gpRate=>'gp_rates',ReferenceKind.audit=>'audit'};
  @override void initState(){super.initState();SyncService.instance.dataRevision.addListener(load);load();}
  @override void dispose(){SyncService.instance.dataRevision.removeListener(load);super.dispose();}
+ Future<void> _syncNow()async{
+  if(_syncing)return;
+  setState(()=>_syncing=true);
+  final ok=await SyncService.instance.syncAll();
+  await load();
+  if(!mounted)return;
+  setState(()=>_syncing=false);
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(ok?'সর্বশেষ তথ্য Sync হয়েছে':'Sync হয়নি: ${SyncService.instance.lastError??'ইন্টারনেট পরীক্ষা করুন'}')));
+ }
  Future<void> load()async{
   final db=await AppDatabase.instance.database; List<Map<String,Object?>> rows;
   if(widget.kind==ReferenceKind.gpRate){rows=await db.query('gp_rates',orderBy:'sort_order,business_type COLLATE NOCASE');}
@@ -23,10 +32,10 @@ class _ReferenceScreenState extends State<ReferenceScreen>{
   if(mounted)setState((){records=rows;loading=false;});
  }
  @override Widget build(BuildContext context)=>Scaffold(
-  appBar:AppBar(title:Text(heading),actions:[IconButton(onPressed:load,tooltip:'রিফ্রেশ',icon:const Icon(Icons.refresh_rounded))]),
+  appBar:AppBar(title:Text(heading),actions:[IconButton(onPressed:_syncing?null:_syncNow,tooltip:'Sync করুন',icon:_syncing?const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)):const Icon(Icons.sync_rounded))]),
   body:loading?const Center(child:CircularProgressIndicator()):records.isEmpty?_EmptyReference(title:heading):
   widget.kind==ReferenceKind.gpRate?_GpRateList(records:records):
-  ListView(padding:const EdgeInsets.all(16),children:[
+  ListView(padding:const EdgeInsets.fromLTRB(16,16,16,28),children:[
    Text('করবর্ষ অনুযায়ী তথ্য',style:TextStyle(color:Colors.blueGrey.shade600,fontWeight:FontWeight.w600)),
    const SizedBox(height:10),...records.map((r)=>_ExpandableReferenceCard(record:r,title:heading)),
    const Padding(padding:EdgeInsets.only(top:8),child:Text('bdincometax.com' ,style:TextStyle(fontSize:12,color:Colors.blueGrey))),
@@ -77,7 +86,7 @@ class _BorderedTableView extends StatelessWidget{
 }
 class _GpRateList extends StatelessWidget{
  final List<Map<String,Object?>> records;const _GpRateList({required this.records});
- @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.all(16),children:[
+ @override Widget build(BuildContext context)=>ListView(padding:const EdgeInsets.fromLTRB(16,16,16,28),children:[
   const Text('ব্যবসা বা পণ্যের ধরন অনুযায়ী Standard Gross Profit Rate',style:TextStyle(color:Colors.blueGrey,fontSize:13)),
   const SizedBox(height:10),
   Card(margin:EdgeInsets.zero,child:Table(

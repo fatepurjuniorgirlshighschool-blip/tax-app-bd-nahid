@@ -276,6 +276,7 @@ class PdfService {
       'bookmarks_json': jsonEncode(bookmarks.toList()..sort()),
       'updated_at': DateTime.now().toIso8601String(),
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+    AppDatabase.savedDataRevision.value++;
     return bookmarks;
   }
 }

@@ -57,6 +57,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       await db.insert('bookmarks', {'section_id': widget.section.id});
     }
     setState(() => bookmarked = !bookmarked);
+    AppDatabase.savedDataRevision.value++;
   }
   Future<void> saveNote() async {
     final db = await AppDatabase.instance.database;
@@ -70,6 +71,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       // Remove any older duplicate notes for this section.
       await db.delete('notes', where: 'section_id=? AND id!=?', whereArgs: [widget.section.id, keepId]);
     }
+    AppDatabase.savedDataRevision.value++;
     if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('নোট সংরক্ষণ হয়েছে')));
   }
   @override
@@ -80,7 +82,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         IconButton(onPressed: toggleBookmark, icon: Icon(bookmarked ? Icons.bookmark : Icons.bookmark_border)),
         IconButton(onPressed: () => Share.share('${s.sectionNo} — ${s.title}\n${s.contentHtml}'), icon: const Icon(Icons.share)),
       ]),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 28), children: [
         Wrap(spacing: 8, children: [
           Chip(
             backgroundColor: s.status == 'amended' ? const Color(0xFFFFF3CD) : s.status == 'repealed' ? const Color(0xFFFDECEA) : const Color(0xFFE6F4EA),
