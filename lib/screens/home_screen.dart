@@ -55,6 +55,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _QuickItem('কর হার', 'করবর্ষ অনুযায়ী করের স্ল্যাব', Icons.percent_rounded, const Color(0xFFFFF3E5), const Color(0xFFE18A25), () => open(const ReferenceScreen(kind: ReferenceKind.taxRate))),
       _QuickItem('সারচার্জ', 'করবর্ষ অনুযায়ী সারচার্জ', Icons.account_balance_wallet_rounded, const Color(0xFFF2ECFF), const Color(0xFF8055C8), () => open(const ReferenceScreen(kind: ReferenceKind.surcharge))),
       _QuickItem('জিপি রেট', 'প্রাসঙ্গিক রেট ও রেফারেন্স', Icons.show_chart_rounded, const Color(0xFFFFEDEF), const Color(0xFFD44D68), () => open(const ReferenceScreen(kind: ReferenceKind.gpRate))),
+      _QuickItem('অডিট তালিকা', 'অডিট সংক্রান্ত তালিকা', Icons.fact_check_rounded, const Color(0xFFE9F6FA), const Color(0xFF2585A0), () => open(const ReferenceScreen(kind: ReferenceKind.audit))),
     ];
     return Scaffold(
       appBar: AppBar(title: const Text('Income Tax Law'), actions: [
@@ -63,11 +64,11 @@ class _HomeScreenState extends State<HomeScreen> {
       ]),
       body: RefreshIndicator(
         onRefresh: sync,
-        child: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
+        child: ListView(physics: const BouncingScrollPhysics(), padding: const EdgeInsets.fromLTRB(16, 4, 16, 24), children: [
           Container(
-            padding: const EdgeInsets.all(17),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              gradient: const LinearGradient(colors: [Color(0xFF153B65), Color(0xFF117C78)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+              gradient: const LinearGradient(colors: [Color(0xFF172554), Color(0xFF155E75), Color(0xFF0F766E)], begin: Alignment.topLeft, end: Alignment.bottomRight),
               borderRadius: BorderRadius.circular(22),
               boxShadow: [BoxShadow(color: const Color(0xFF176C75).withValues(alpha: .16), blurRadius: 20, offset: const Offset(0, 9))],
             ),
@@ -84,8 +85,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   label: Text(onlineSyncing ? 'Sync হচ্ছে...' : 'এখন Sync করুন'),
                 ),
               ])),
-              Container(width: 58, height: 58, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .14), borderRadius: BorderRadius.circular(18)),
-                child: const Icon(Icons.cloud_sync_rounded, color: Colors.white, size: 32)),
+              Container(width: 64, height: 64, decoration: BoxDecoration(
+                  gradient: LinearGradient(colors: [Colors.white.withValues(alpha: .28), Colors.white.withValues(alpha: .08)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                  borderRadius: BorderRadius.circular(20), border: Border.all(color: Colors.white.withValues(alpha: .35))),
+                child: const Icon(Icons.cloud_sync_rounded, color: Colors.white, size: 34)),
             ]),
           ),
           const SizedBox(height: 14),
@@ -149,7 +152,7 @@ class _QuickCard extends StatelessWidget {
     child: InkWell(onTap: item.onTap, child: Container(
       padding: const EdgeInsets.all(14), decoration: BoxDecoration(border: Border.all(color: const Color(0xFFE8EDF5)), borderRadius: BorderRadius.circular(19)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(width: 42, height: 42, decoration: BoxDecoration(color: item.bg, borderRadius: BorderRadius.circular(14)), child: Icon(item.icon, color: item.color, size: 23)),
+        Container(width: 46, height: 46, decoration: BoxDecoration(gradient: LinearGradient(colors: [item.bg, item.color.withValues(alpha: .16)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(15), border: Border.all(color: item.color.withValues(alpha: .22))), child: Icon(item.icon, color: item.color, size: 25)),
         const Spacer(), Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Color(0xFF172554))),
         const SizedBox(height: 3), Text(item.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10.5, height: 1.25, color: Colors.blueGrey.shade500)),
       ]),
@@ -161,7 +164,7 @@ class _StatCard extends StatelessWidget {
   const _StatCard({required this.label, required this.value, required this.icon, required this.color});
   @override
   Widget build(BuildContext context) => Card(child: Padding(padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 12), child: Row(children: [
-    Container(width: 38, height: 38, decoration: BoxDecoration(color: color.withValues(alpha: .10), borderRadius: BorderRadius.circular(12)), child: Icon(icon, color: color, size: 20)),
+    Container(width: 44, height: 44, decoration: BoxDecoration(gradient: LinearGradient(colors: [color.withValues(alpha: .18), color.withValues(alpha: .06)], begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(14), border: Border.all(color: color.withValues(alpha: .20))), child: Icon(icon, color: color, size: 22)),
     const SizedBox(width: 10), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF172554))), Text(label, style: TextStyle(fontSize: 11, color: Colors.blueGrey.shade500))])),
   ])));
 }

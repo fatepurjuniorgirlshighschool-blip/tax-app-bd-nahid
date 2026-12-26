@@ -164,7 +164,7 @@ class AppDatabase {
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         } else if (module == 'sections') {
           await txn.insert('sections', m, conflictAlgorithm: ConflictAlgorithm.replace);
-          final sid = (m['id'] as num?)?.toInt();
+          final sid = int.tryParse('${m['id']}');
           if (sid != null) purgeIds.add(sid);
         } else if (module == 'calculator_rules') {
           final payload = m['payload'] ?? m['payload_json'] ?? {};
@@ -175,7 +175,7 @@ class AppDatabase {
             'is_active': (m['is_active'] == true || m['is_active'] == 1) ? 1 : 0,
             'updated_at': m['updated_at']
           }, conflictAlgorithm: ConflictAlgorithm.replace);
-          final rid = (m['id'] as num?)?.toInt();
+          final rid = int.tryParse('${m['id']}');
           if (rid != null) purgeIds.add(rid);
         }
       }

@@ -87,7 +87,7 @@ class SyncService {
         }
       }
 
-      for (final module in ['tax_rates', 'surcharges', 'gp_rates']) {
+      for (final module in ['tax_rates', 'surcharges', 'gp_rates', 'audit']) {
         final info = modules[module];
         if (info == null) continue;
         final serverVersion = (info['version'] as num?)?.toInt() ?? 0;

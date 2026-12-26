@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../db/app_database.dart';
 import '../services/sync_service.dart';
 
-enum ReferenceKind { taxRate, surcharge, gpRate }
+enum ReferenceKind { taxRate, surcharge, gpRate, audit }
 
 class ReferenceScreen extends StatefulWidget {
  final ReferenceKind kind;
@@ -12,8 +12,8 @@ class ReferenceScreen extends StatefulWidget {
 }
 class _ReferenceScreenState extends State<ReferenceScreen>{
  List<Map<String,Object?>> records=[]; bool loading=true;
- String get heading=>switch(widget.kind){ReferenceKind.taxRate=>'কর হার',ReferenceKind.surcharge=>'সারচার্জ',ReferenceKind.gpRate=>'জিপি রেট'};
- String get module=>switch(widget.kind){ReferenceKind.taxRate=>'tax_rates',ReferenceKind.surcharge=>'surcharges',ReferenceKind.gpRate=>'gp_rates'};
+ String get heading=>switch(widget.kind){ReferenceKind.taxRate=>'কর হার',ReferenceKind.surcharge=>'সারচার্জ',ReferenceKind.gpRate=>'জিপি রেট',ReferenceKind.audit=>'অডিট তালিকা'};
+ String get module=>switch(widget.kind){ReferenceKind.taxRate=>'tax_rates',ReferenceKind.surcharge=>'surcharges',ReferenceKind.gpRate=>'gp_rates',ReferenceKind.audit=>'audit'};
  @override void initState(){super.initState();SyncService.instance.dataRevision.addListener(load);load();}
  @override void dispose(){SyncService.instance.dataRevision.removeListener(load);super.dispose();}
  Future<void> load()async{

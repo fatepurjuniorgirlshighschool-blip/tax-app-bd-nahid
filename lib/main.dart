@@ -62,6 +62,7 @@ class _IncomeTaxLawAppState extends State<IncomeTaxLawApp> {
         ),
         filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          minimumSize: const Size(0, 48),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         )),
         chipTheme: ChipThemeData(
@@ -93,6 +94,13 @@ class _IncomeTaxLawAppState extends State<IncomeTaxLawApp> {
         ),
         dividerTheme: const DividerThemeData(color: Color(0xFFE8EDF5), thickness: 1),
         textTheme: const TextTheme(bodyMedium: TextStyle(height: 1.45)),
+        pageTransitionsTheme: const PageTransitionsTheme(builders: {
+          TargetPlatform.android: ZoomPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+          TargetPlatform.macOS: ZoomPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+        }),
       ),
       home: const AppShell(),
     );
