@@ -82,8 +82,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         Wrap(spacing: 8, children: [
-          Chip(label: Text(s.status == 'amended' ? 'সংশোধিত' : s.status == 'repealed' ? 'রহিত' : 'কার্যকর')),
-          if (s.tags.isNotEmpty) Chip(label: Text(s.tags)),
+          Chip(
+            backgroundColor: s.status == 'amended' ? const Color(0xFFFFF3CD) : s.status == 'repealed' ? const Color(0xFFFDECEA) : const Color(0xFFE6F4EA),
+            side: BorderSide(color: s.status == 'amended' ? const Color(0xFFE8B93E) : s.status == 'repealed' ? const Color(0xFFE57373) : const Color(0xFF7FBF8E)),
+            labelStyle: TextStyle(color: s.status == 'amended' ? const Color(0xFF7A5200) : s.status == 'repealed' ? const Color(0xFFB3261E) : const Color(0xFF137333), fontWeight: FontWeight.w700),
+            label: Text(s.status == 'amended' ? 'সংশোধিত' : s.status == 'repealed' ? 'রহিত' : 'কার্যকর'),
+          ),
+          if (s.tags.isNotEmpty) Chip(
+            backgroundColor: const Color(0xFFE8EEF9),
+            side: const BorderSide(color: Color(0xFFA9BEDD)),
+            labelStyle: const TextStyle(color: Color(0xFF172554), fontWeight: FontWeight.w600),
+            label: Text(s.tags),
+          ),
         ]),
         Row(children: [
           const Text('লেখার আকার'), Expanded(child: Slider(value: fontSize, min: 13, max: 25,

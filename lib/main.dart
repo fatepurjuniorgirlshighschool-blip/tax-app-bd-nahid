@@ -33,7 +33,8 @@ class _IncomeTaxLawAppState extends State<IncomeTaxLawApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        fontFamily: 'NotoSansBengali',
+        fontFamily: 'SolaimanLipi',
+        fontFamilyFallback: const ['NotoSansBengali'],
         colorScheme: ColorScheme.fromSeed(seedColor: teal, brightness: Brightness.light),
         scaffoldBackgroundColor: const Color(0xFFF5F7FB),
         appBarTheme: const AppBarTheme(
@@ -69,7 +70,7 @@ class _IncomeTaxLawAppState extends State<IncomeTaxLawApp> {
           backgroundColor: Colors.white,
           side: const BorderSide(color: Color(0xFFE1E7F0)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+          labelStyle: const TextStyle(color: Color(0xFF172554), fontWeight: FontWeight.w600),
         ),
         outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

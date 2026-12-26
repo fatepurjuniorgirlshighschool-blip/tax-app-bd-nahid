@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import '../db/app_database.dart';
 import '../models/app_models.dart';
+import '../services/sync_service.dart';
+import 'pdf_reader_screen.dart';
 import 'reader_screen.dart';
 
 class SavedScreen extends StatefulWidget {
@@ -10,9 +14,10 @@ class SavedScreen extends StatefulWidget {
 }
 class _SavedScreenState extends State<SavedScreen> with SingleTickerProviderStateMixin {
   late TabController tabs;
+  int _revision = 0;
   @override
-  void initState() { super.initState(); tabs = TabController(length: 2, vsync: this); }
-  @override void dispose() { tabs.dispose(); super.dispose(); }
+  void initState() { super.initState(); tabs = TabController(length: 2, vsync: this); SyncService.instance.dataRevision.addListener(_onSyncChanged); }
+  @override void dispose() { SyncService.instance.dataRevision.removeListener(_onSyncChanged); tabs.dispose(); super.dispose(); }
 
   Future<void> _editNote(Map<String, Object?> m) async {
     final controller = TextEditingController(text: '${m['note'] ?? ''}');
@@ -32,7 +37,7 @@ class _SavedScreenState extends State<SavedScreen> with SingleTickerProviderStat
     final db = await AppDatabase.instance.database;
     await db.rawUpdate('UPDATE notes SET note=?, updated_at=CURRENT_TIMESTAMP WHERE id=?', [controller.text.trim(), m['id']]);
     controller.dispose();
-    if (mounted) setState(() {});
+    if (mounted) setState(() => _revision++);
   }
 
   Future<void> _deleteNote(Map<String, Object?> m) async {
@@ -51,19 +56,54 @@ class _SavedScreenState extends State<SavedScreen> with SingleTickerProviderStat
     if (ok != true) return;
     final db = await AppDatabase.instance.database;
     await db.delete('notes', where: 'id=?', whereArgs: [m['id']]);
-    if (mounted) setState(() {});
+    if (mounted) setState(() => _revision++);
   }
+  void _onSyncChanged() { if (mounted) setState(() => _revision++); }
+
+  Future<List<Map<String, Object?>>> _loadBookmarks() async {
+    final db = await AppDatabase.instance.database;
+    final textRows = await db.rawQuery('SELECT s.* FROM sections s INNER JOIN bookmarks b ON b.section_id=s.id ORDER BY b.created_at DESC');
+    final pdfRows = await db.rawQuery("SELECT p.*, r.bookmarks_json AS _pdf_bookmarks FROM pdf_reading_state r INNER JOIN publications p ON p.id=r.publication_id WHERE r.bookmarks_json != '[]' AND r.bookmarks_json != '' ORDER BY r.updated_at DESC");
+    return [
+      ...textRows.map((r) => <String, Object?>{...r, 'kind': 'text'}),
+      ...pdfRows.map((r) => <String, Object?>{...r, 'kind': 'pdf'}),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('সংরক্ষিত বিষয়'), bottom: TabBar(controller: tabs, tabs: const [Tab(text:'বুকমার্ক'),Tab(text:'নোট')])),
     body: TabBarView(controller: tabs, children: [
       FutureBuilder<List<Map<String,Object?>>>(
-        future: AppDatabase.instance.database.then((db) => db.rawQuery('SELECT s.* FROM sections s INNER JOIN bookmarks b ON b.section_id=s.id ORDER BY b.created_at DESC')),
+        key: ValueKey('bookmarks-$_revision'),
+        future: _loadBookmarks(),
         builder: (context,snap) => !snap.hasData ? const Center(child:CircularProgressIndicator()) :
           snap.data!.isEmpty ? const Center(child:Text('কোনো বুকমার্ক নেই')) :
-          ListView(children: snap.data!.map((m) { final s=LawSection.fromMap(m); return ListTile(title:Text('${s.sectionNo} — ${s.title}'),onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>ReaderScreen(section:s)))); }).toList()),
+          ListView(children: snap.data!.map((m) {
+            if (m['kind'] == 'pdf') {
+              final publication = Publication.fromMap(m);
+              var pages = '';
+              try { pages = (jsonDecode('${m['_pdf_bookmarks'] ?? '[]'}') as List).join(', '); } catch (_) {}
+              return ListTile(
+                leading: const Icon(Icons.picture_as_pdf_rounded, color: Colors.red),
+                title: Text(publication.title),
+                subtitle: Text(pages.isEmpty ? 'PDF বুকমার্ক' : 'বুকমার্ক করা পৃষ্ঠা: $pages'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  await Navigator.push(context, MaterialPageRoute(builder: (_) => PdfReaderScreen(publication: publication)));
+                  if (mounted) setState(() => _revision++);
+                },
+              );
+            }
+            final s = LawSection.fromMap(m);
+            return ListTile(title: Text('${s.sectionNo} — ${s.title}'), onTap: () async {
+              await Navigator.push(context, MaterialPageRoute(builder: (_) => ReaderScreen(section: s)));
+              if (mounted) setState(() => _revision++);
+            });
+          }).toList()),
       ),
       FutureBuilder<List<Map<String,Object?>>>(
+        key: ValueKey('notes-$_revision'),
         future: AppDatabase.instance.database.then((db) => db.rawQuery('SELECT n.*, s.section_no, s.title FROM notes n LEFT JOIN sections s ON s.id=n.section_id ORDER BY n.updated_at DESC')),
         builder: (context,snap) => !snap.hasData ? const Center(child:CircularProgressIndicator()) :
           snap.data!.isEmpty ? const Center(child:Text('কোনো নোট নেই')) :

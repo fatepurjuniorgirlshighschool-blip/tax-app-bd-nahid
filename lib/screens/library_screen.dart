@@ -144,12 +144,19 @@ class _TocScreenState extends State<TocScreen> {
           title: Text(publication.title),
           actions: [
             if (publication.hasPdf)
-              IconButton(
-                tooltip: 'সম্পূর্ণ PDF',
-                onPressed: _openPdf,
-                icon: const Icon(
-                  Icons.picture_as_pdf_rounded,
-                  color: Colors.red,
+              Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFFFDECEA),
+                    foregroundColor: const Color(0xFFB3261E),
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+                  ),
+                  onPressed: _openPdf,
+                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
+                  label: const Text('PDF পড়ুন'),
                 ),
               ),
           ],
