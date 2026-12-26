@@ -1,10 +1,15 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 class AppDatabase {
   AppDatabase._();
   static final AppDatabase instance = AppDatabase._();
+  /// Bumped whenever bookmarks or notes change anywhere in the app, so
+  /// the Saved tab (kept alive by IndexedStack) reloads fresh data
+  /// instead of showing a stale snapshot until the app is restarted.
+  static final ValueNotifier<int> savedDataRevision = ValueNotifier<int>(0);
   Database? _db;
 
   Future<Database> get database async {
@@ -151,6 +156,7 @@ class AppDatabase {
   Future<void> upsertModule(String module, List<dynamic> records, int version) async {
     final db = await database;
     await db.transaction((txn) async {
+      final purgeIds = <int>[];
       for (final raw in records) {
         final m = Map<String, dynamic>.from(raw as Map);
         if (module == 'publications') {
@@ -163,6 +169,8 @@ class AppDatabase {
           }, conflictAlgorithm: ConflictAlgorithm.replace);
         } else if (module == 'sections') {
           await txn.insert('sections', m, conflictAlgorithm: ConflictAlgorithm.replace);
+          final sid = int.tryParse('${m['id']}');
+          if (sid != null) purgeIds.add(sid);
         } else if (module == 'calculator_rules') {
           final payload = m['payload'] ?? m['payload_json'] ?? {};
           await txn.insert('calculator_rules', {
@@ -172,7 +180,14 @@ class AppDatabase {
             'is_active': (m['is_active'] == true || m['is_active'] == 1) ? 1 : 0,
             'updated_at': m['updated_at']
           }, conflictAlgorithm: ConflictAlgorithm.replace);
+          final rid = int.tryParse('${m['id']}');
+          if (rid != null) purgeIds.add(rid);
         }
+      }
+      // Sections/calculator_rules are fetched as full snapshots: drop locally
+      // cached rows that no longer exist on the server (deleted/deactivated).
+      if ((module == 'sections' || module == 'calculator_rules') && purgeIds.isNotEmpty) {
+        await txn.delete(module, where: 'id NOT IN (${purgeIds.join(',')})');
       }
       await txn.insert('sync_state', {
         'module_name': module, 'version': version,

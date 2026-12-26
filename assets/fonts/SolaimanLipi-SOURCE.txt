@@ -1,0 +1,8 @@
+SolaimanLipi (Regular + Bold) bundled at the app owner's request.
+
+Sources:
+- Regular: https://github.com/kawsarahmedr/SolaimanLipi (SolaimanLipiNormal.ttf)
+- Bold:    https://github.com/topuhit/SolaimanLipi-Bold (SolaimanLipi-Bold.ttf)
+
+SolaimanLipi is a widely used free Bengali font in Bangladesh. Source repo
+licenses: see LICENSE files in the respective source repositories.

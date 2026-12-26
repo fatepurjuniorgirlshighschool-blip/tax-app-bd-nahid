@@ -2,7 +2,7 @@
         <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:label="tax_app_bd"
+        android:label="Income Tax Law BD"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

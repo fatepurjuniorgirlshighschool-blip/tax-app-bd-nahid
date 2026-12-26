@@ -1,30 +1,25 @@
-// This is a basic Flutter widget test.
+// Smoke/unit tests for Income Tax Law BD.
 //
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
+// The full app touches platform plugins (SQLite, SharedPreferences) from
+// initState, so instead of pumping the whole app we verify that the app
+// widget can be constructed and that the pure-Dart helpers behave.
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
-
-import 'package:tax_app_bd/main.dart';
+import 'package:income_tax_law/main.dart';
+import 'package:income_tax_law/services/formatters.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  test('app widget can be constructed', () {
+    const app = IncomeTaxLawApp();
+    expect(app, isNotNull);
+  });
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+  test('bengaliDigits converts ASCII digits to Bengali', () {
+    expect(bengaliDigits('0123456789'), '০১২৩৪৫৬৭৮৯');
+    expect(bengaliDigits('Tk 500'), 'Tk ৫০০');
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
-
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+  test('bengaliDateTime formats date and time in Bengali digits', () {
+    expect(bengaliDateTime(DateTime(2026, 12, 26, 18, 40)), '২৬-১২-২০২৬ ১৮:৪০');
   });
 }

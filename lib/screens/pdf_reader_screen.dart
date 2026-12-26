@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
@@ -293,6 +291,14 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
     input.dispose();
   }
 
+  Future<void> _goToRelativePage(int delta) async {
+    if (!_controller.isReady) return;
+    var target = _currentPage + delta;
+    if (target < 1) target = 1;
+    if (target > _controller.pageCount) target = _controller.pageCount;
+    await _controller.goToPage(pageNumber: target);
+  }
+
   Future<void> _goToPage() async {
     if (!_controller.isReady) return;
     final input = TextEditingController(text: '$_currentPage');
@@ -433,6 +439,18 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
         title: Text(widget.publication.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (ready && _viewerReady)
+            IconButton(
+              tooltip: 'আগের পৃষ্ঠা',
+              onPressed: _currentPage > 1 ? () => _goToRelativePage(-1) : null,
+              icon: const Icon(Icons.chevron_left),
+            ),
+          if (ready && _viewerReady)
+            IconButton(
+              tooltip: 'পরের পৃষ্ঠা',
+              onPressed: _currentPage < _controller.pageCount ? () => _goToRelativePage(1) : null,
+              icon: const Icon(Icons.chevron_right),
+            ),
+          if (ready && _viewerReady)
             TextButton(
               onPressed: _goToPage,
               child: Text('$_currentPage/${_controller.pageCount}'),
@@ -442,6 +460,15 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
               tooltip: 'PDF-এর মধ্যে খুঁজুন',
               onPressed: _showSearch,
               icon: const Icon(Icons.search),
+            ),
+          if (ready && _viewerReady && (_searchSession?.matches.isNotEmpty ?? false))
+            IconButton(
+              tooltip: 'Search highlight মুছুন',
+              onPressed: () {
+                _searchSession?.resetTextSearch();
+                setState(() {});
+              },
+              icon: const Icon(Icons.search_off_outlined),
             ),
           if (ready && _viewerReady)
             IconButton(
@@ -466,6 +493,11 @@ class _PdfReaderScreenState extends State<PdfReaderScreen> {
               : Column(
                   children: [
                     _updateBanner(),
+                    if (ready && _viewerReady && _controller.pageCount > 0)
+                      LinearProgressIndicator(
+                        value: _currentPage / _controller.pageCount,
+                        minHeight: 3,
+                      ),
                     Expanded(
                       child: PdfViewer.file(
                         local.file.path,
